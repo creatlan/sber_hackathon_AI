@@ -103,10 +103,6 @@ export function AdminPanel() {
               <Upload className="tab-icon" />
               Загрузка файлов
             </button>
-            <button className="admin-tab">
-              <Package className="tab-icon" />
-              Все товары ({products.length})
-            </button>
           </div>
         </div>
       </header>
