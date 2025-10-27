@@ -44,7 +44,7 @@ export function ProductCatalog() {
         setError(null);
         try {
           // The backend expects QueryModel with fields: name, manufacturer, article
-          const body = { name: searchQuery, manufacturer: "", article: "" };
+          const body = { name: "", manufacturer: "", article: "" };
 
           const res = await fetch("http://localhost:7777/predict", {
             method: "POST",

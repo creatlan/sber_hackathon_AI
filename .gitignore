@@ -1,4 +1,4 @@
 .env
 buf.py
-.env
 .venv
+__pycache__

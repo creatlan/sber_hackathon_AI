@@ -17,6 +17,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Import routes so endpoint decorators run and register on `app`
+import backend.app.routes  # noqa: F401 (module side-effects: registers routes)
+
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=7777)

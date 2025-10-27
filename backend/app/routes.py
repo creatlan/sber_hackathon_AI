@@ -13,7 +13,7 @@ from backend.model.process_item import process_item
 @app.post("/predict", response_model=ResponseModel)
 def predict(query: QueryModel):
     # return process_item(query)
-    return [
+    return {"analogs": [
         {
             "Артикул": "SE-C9-001",
             "Наименование": "Щиток распределительный City9 Set 12 модулей",
@@ -80,7 +80,7 @@ def predict(query: QueryModel):
             "Тип кривой": "C",
             "Количество модулей (9мм)": 1
         }
-    ]
+    ]}
 
 
 @app.post("/upload_xlsx/")
