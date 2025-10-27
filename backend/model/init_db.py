@@ -25,6 +25,7 @@ class InitDB:
             if is_new:
                 # generate new schema
                 schema = self.gigachat.get_schema(str(row))
+                schema["Артикул"] = "str"
                 # add it to common list
                 category_schema.add_schema(category, schema)
             else:
@@ -33,6 +34,8 @@ class InitDB:
 
             # fill found schema
             filled_schema = self.gigachat.fill_schema(schema, str(row))
+            filled_schema["category"] = category
+            
             # add to db
             with open("funny_db.json", "r") as file:
                 data = json.load(file)
