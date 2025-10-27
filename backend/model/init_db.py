@@ -40,8 +40,8 @@ class InitDB:
             with open("funny_db.json", "r") as file:
                 data = json.load(file)
                 data.append(filled_schema)
-                db_imitation[category].add(vectorize(filled_schema))
-                db_imitation[category].meta.append(filled_schema[""]) # todo артикул
+                # db_imitation[category].add(vectorize(filled_schema))
+                # db_imitation[category].meta.append(filled_schema) # todo артикул
             with open("funny_db.json", "w") as file:
                 json.dump(data, file, ensure_ascii=False, indent=4)
             print(len(data), f"{round(len(data) / 1986 * 100)}%")

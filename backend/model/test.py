@@ -15,21 +15,22 @@ with open(Path(__file__).parent / "funny_db.json", encoding="utf-8") as file:
     data = json.load(file)
     print(len(data))
     for i, filled_schema in enumerate(data):
-        filled_schema["category"] = category
         vector = vectorize(filled_schema)
         db_imitation[category].add(vector)
         db_imitation[category].meta.append(filled_schema)  # todo артикул
         print("\r", i, end="")
 
 gigachat = GigaChat()
-is_new, category = gigachat.get_category(list(db_imitation.keys()), "KARAT АВДТ 32 C40 30мА тип A IEK")
+row = "KARAT Авт. выкл. ВА47-29 4P C 16А 4,5кА IEK"
+print(db_imitation.keys())
+is_new, category = gigachat.get_category(list(db_imitation.keys()), row)
 if is_new:
-    schema = gigachat.get_schema("KARAT АВДТ 32 C40 30мА тип A IEK")
+    schema = gigachat.get_schema(row)
     db_imitation[category] = MetaDatedIndex(len(schema) - len(MetaDatedIndex.dropping_cols))
 else:
     schema = schemas[category]
 
-filled_schema = gigachat.fill_schema(schema, "KARAT АВДТ 32 C40 30мА тип A IEK")
+filled_schema = gigachat.fill_schema(schema, row)
 filled_schema["category"] = category
 print(category, filled_schema)
 print(neighbours(
