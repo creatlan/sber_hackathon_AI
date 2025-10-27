@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from typing import List
 
 from backend.app.models import ResponseModel, QueryModel
-from backend.app.routers import frontend_routes
+from backend.app.routers import frontend_routes, backend_routes
 
 app = FastAPI()
 
@@ -20,6 +20,8 @@ app.add_middleware(
 
 # Import routes so endpoint decorators run and register on `app`
 app.include_router(frontend_routes)
+app.include_router(backend_routes)
+
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=7777)
