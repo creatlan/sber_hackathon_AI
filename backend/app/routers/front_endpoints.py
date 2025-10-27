@@ -1,7 +1,9 @@
-from fastapi import APIRouter
+from fastapi import UploadFile, File, APIRouter
+from starlette.responses import JSONResponse
 
 from backend.app.models import QueryModel
-
+from backend.model.file_operators.load_from_xlsx import LoadFromExcel
+from backend.model.init_db import InitDB
 
 frontend_routes = APIRouter(prefix="/frontend", tags=["frontend"])
 
@@ -90,3 +92,57 @@ async def search(article: str):
             "Тип кривой": "C",
             "Количество модулей (9мм)": 1
         }
+
+@frontend_routes.post("/upload_xlsx")
+async def upload(file: UploadFile = File(...)):
+    try:
+        # Получаем содержимое файла
+        contents = await file.read()
+
+        # Создаём объект LoadFromExcel и загружаем файл
+        excel_loader = LoadFromExcel(contents)
+        excel_loader.load_file()
+
+        # Получаем данные из Excel (например, первые 5 строк)
+        context = PostCommunicationalSystem()
+        db = InitDB().add(excel_loader, context)
+        return context.id()
+
+    except Exception as e:
+        return JSONResponse(status_code=400, content={"message": f"Error: {str(e)}"})
+
+
+@frontend_routes.post("/xlsx_status/{communicational_id}")
+async def xlsx_status(communicational_id: str):
+    """
+        "data": {...}
+    200:
+
+    """
+    if False:
+        # new schema found
+        return {
+            "field1": "type: int | str | float | ...",
+            "field2": "type: int | str | float | ..."
+        }
+    elif False:
+        pass
+
+
+@frontend_routes.post("/xlsx_status/update_properties/{communicational_id}")
+async def xlsx_status(communicational_id: str, shema_properties: dict):
+    """
+    shema_properties: dict
+    {
+        "field1": [">", "="] | ["<", "="] | ["<"] | ...,
+        "field2": [">", "="] | ["<", "="] | ["<"] | ...,
+        "field3": [">", "="] | ["<", "="] | ["<"] | ...
+        ...
+    }
+    """
+    pass
+
+
+class PostCommunicationalSystem:
+    def raise_event(self):
+        pass
