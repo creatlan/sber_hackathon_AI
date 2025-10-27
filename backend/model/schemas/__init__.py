@@ -1,1 +1,1 @@
-from category_schema_io import CategorySchemaIO
+from .category_schema_io import CategorySchemaIO
