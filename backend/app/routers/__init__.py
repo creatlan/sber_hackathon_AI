@@ -1,0 +1,1 @@
+from .front_endpoints import frontend_routes

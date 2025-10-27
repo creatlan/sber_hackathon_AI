@@ -1,35 +1,48 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { useState } from "react";
+import { ProductCatalog } from "./components/ProductCatalog";
+import { AdminPanel } from "./components/AdminPanel";
+import { Package, Settings } from "lucide-react";
+import logo from "/logo.png";
+import "./styles/App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [view, setView] = useState("catalog");
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
-}
+    <div className="app-container">
+      {/* Navigation */}
+      <nav className="app-nav">
+        <div className="app-nav-content">
+          <div className="app-nav-left">
+            <img
+              src={logo}
+              alt="Systeme Electric"
+              className="app-logo"
+              onClick={() => setView("catalog")}
+            />
+          </div>
 
-export default App
+          <div className="app-nav-buttons">
+            <button
+              onClick={() => setView("catalog")}
+              className={`app-nav-button ${view === "catalog" ? "active" : ""}`}
+            >
+              <Package className="nav-icon" />
+              Каталог
+            </button>
+            <button
+              onClick={() => setView("admin")}
+              className={`app-nav-button ${view === "admin" ? "active" : ""}`}
+            >
+              <Settings className="nav-icon" />
+              Администрирование
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Content */}
+      {view === "catalog" ? <ProductCatalog /> : <AdminPanel />}
+    </div>
+  );
+}
