@@ -1,23 +1,91 @@
-import { useState } from "react";
-import { electricalProducts } from "../utils/electricalData";
+import { useState, useEffect, useRef } from "react";
 import { Search } from "lucide-react";
 import "../styles/ProductCatalog.css";
 
 export function ProductCatalog() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const debounceRef = useRef(null);
+  const abortRef = useRef(null);
 
-  // Фильтрация по поиску
-  const filteredProducts = electricalProducts
-    .filter((product) => {
-      const query = searchQuery.toLowerCase();
-      return (
-        product.name.toLowerCase().includes(query) ||
-        product.article.toLowerCase().includes(query) ||
-        product.manufacturer.toLowerCase().includes(query) ||
-        (product.line && product.line.toLowerCase().includes(query))
-      );
-    })
-    .slice(0, 6);
+  // Когда ввод пустой, ничего не показываем
+  useEffect(() => {
+    // clear previous debounce
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    // if empty, clear results and don't call backend
+    if (!searchQuery || searchQuery.trim() === "") {
+      // abort any inflight fetch
+      if (abortRef.current) {
+        abortRef.current.abort();
+      }
+      setResults([]);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
+    // debounce network calls
+    debounceRef.current = setTimeout(() => {
+      // abort previous
+      if (abortRef.current) {
+        abortRef.current.abort();
+      }
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      async function doFetch() {
+        setLoading(true);
+        setError(null);
+        try {
+          // The backend expects QueryModel with fields: name, manufacturer, article
+          const body = { name: searchQuery, manufacturer: "", article: "" };
+
+          const res = await fetch("http://localhost:7777/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            signal: controller.signal,
+          });
+
+          if (!res.ok) {
+            throw new Error(`Server returned ${res.status}`);
+          }
+
+          const data = await res.json();
+
+          // Expecting an array of objects
+          if (Array.isArray(data)) {
+            setResults(data.slice(0, 50)); // limit to avoid huge renders
+          } else if (data.analogs && Array.isArray(data.analogs)) {
+            // fallback if response wrapped
+            setResults(data.analogs);
+          } else {
+            setResults([]);
+          }
+        } catch (e) {
+          if (e.name !== "AbortError") {
+            console.error(e);
+            setError(e.message || "Fetch error");
+            setResults([]);
+          }
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      doFetch();
+    }, 300);
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [searchQuery]);
 
   return (
     <div className="catalog-container">
@@ -39,51 +107,38 @@ export function ProductCatalog() {
         </div>
       </header>
       <main className="catalog-main">
-        {filteredProducts.length === 0 ? (
+        {/* When search is empty, show nothing */}
+        {!searchQuery || searchQuery.trim() === "" ? (
           <div className="catalog-empty">
-            <h3 className="empty-title">Товары не найдены</h3>
-            <p className="empty-text">Попробуйте изменить параметры поиска.</p>
+            <h3 className="empty-title">Введите запрос для поиска</h3>
+          </div>
+        ) : loading ? (
+          <div className="catalog-empty">
+            <h3 className="empty-title">Загрузка...</h3>
+          </div>
+        ) : error ? (
+          <div className="catalog-empty">
+            <h3 className="empty-title">Ошибка: {error}</h3>
+          </div>
+        ) : results.length === 0 ? (
+          <div className="catalog-empty">
+            <h3 className="empty-title">Результаты не найдены</h3>
           </div>
         ) : (
           <div className="catalog-list">
-            {filteredProducts.map((product, idx) => (
-              <div className="product-card-item" key={product.article || idx}>
+            {results.map((product, idx) => (
+              <div className="product-card-item" key={product["Артикул"] || idx}>
                 <img
                   src="/image.png"
-                  alt={product.name}
+                  alt={product["Наименование"] || "product"}
                   className="product-card-item-image"
                 />
                 <div className="product-card-item-info">
-                  <div>
-                    <b>Артикул:</b> {product.article}
-                  </div>
-                  <div>
-                    <b>Наименование:</b> {product.name}
-                  </div>
-                  <div>
-                    <b>Производитель:</b> {product.manufacturer}
-                  </div>
-                  <div>
-                    <b>Линейка:</b> {product.line}
-                  </div>
-                  <div>
-                    <b>Количество полюсов:</b> {product.poles}
-                  </div>
-                  <div>
-                    <b>Номинальный ток (А):</b> {product.nominalCurrent}
-                  </div>
-                  <div>
-                    <b>Отключающая способность (кА):</b>{" "}
-                    {product.breakingCapacity !== null
-                      ? product.breakingCapacity
-                      : "-"}
-                  </div>
-                  <div>
-                    <b>Тип кривой:</b> {product.curveType || "-"}
-                  </div>
-                  <div>
-                    <b>Количество модулей (9мм):</b> {product.modules}
-                  </div>
+                  {Object.entries(product).map(([k, v]) => (
+                    <div key={k}>
+                      <b>{k}:</b> {v === null || v === "null" ? "-" : String(v)}
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}

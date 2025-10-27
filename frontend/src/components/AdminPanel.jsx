@@ -186,7 +186,7 @@ export function AdminPanel() {
                               style={{
                                 display: "flex",
                                 gap: "0.5rem",
-                                justifyContent: "space-between",
+                                justifyContent: "space-between"
                               }}
                             >
                               <button
