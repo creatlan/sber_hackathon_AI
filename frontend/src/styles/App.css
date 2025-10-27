@@ -1,0 +1,68 @@
+.app-container {
+  min-height: 100vh;
+  background-color: var(--background);
+}
+
+.app-nav {
+  background-color: var(--card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(8px);
+  background-color: rgba(15, 25, 35, 0.95);
+}
+
+.app-nav-content {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 80px;
+}
+
+.app-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-logo {
+  height: 50px;
+  width: auto;
+}
+
+.app-nav-buttons {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.app-nav-button {
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.75em;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s;
+  border: none;
+  cursor: pointer;
+  background-color: var(--secondary);
+  color: var(--foreground);
+}
+
+.app-nav-button:hover {
+  background-color: rgba(26, 37, 50, 0.8);
+}
+
+.app-nav-button.active {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 4px 12px rgba(0, 172, 134, 0.3);
+}
+
+.nav-icon {
+  width: 1rem;
+  height: 1rem;
+}
