@@ -1,4 +1,4 @@
-from typing import List, Dict, Any
+from typing import List
 
 from pydantic import BaseModel
 
@@ -8,7 +8,5 @@ class QueryModel(BaseModel):
     manufacturer: str
     article: str
 
-
 class ResponseModel(BaseModel):
-    # analogs — список объектов с произвольными полями (ключи — строки, значения — любые)
-    analogs: List[Dict[str, Any]]
+    analogs: List[str]
