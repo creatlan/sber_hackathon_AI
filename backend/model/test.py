@@ -13,9 +13,9 @@ with open(Path(__file__).parent /  "schemas" / "category_schemas.json", encoding
 
 with open(Path(__file__).parent / "funny_db.json", encoding="utf-8") as file:
     data = json.load(file)
-    print(len(data))
     for i, filled_schema in enumerate(data):
         vector = vectorize(filled_schema)
+        category = filled_schema["category"]
         db_imitation[category].add(vector)
         db_imitation[category].meta.append(filled_schema)  # todo артикул
         print("\r", i, end="")

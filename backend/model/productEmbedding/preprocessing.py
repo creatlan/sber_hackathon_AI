@@ -7,7 +7,7 @@ from backend.model.schemas import CategorySchemaIO
 
 def simple_representation(data) -> int:
     if isinstance(data, str):
-        return sum(256 ** (len(data) - i) + ord(ch) for i, ch in enumerate(data))
+        return sum(256 ** (len(data) - i) * ord(ch) for i, ch in enumerate(data)) % 2**32
     return int(data) if data is not None else 0
 
 

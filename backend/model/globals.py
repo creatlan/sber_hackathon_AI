@@ -15,7 +15,7 @@ exel_head = ["Производитель", "Линейка", "Кол-во пол
 head_idx = {col:idx for idx, col in enumerate(exel_head)}
 
 class MetaDatedIndex(faiss.IndexFlatL2):
-    dropping_cols = ("Наименование", "category", "Артикул")
+    dropping_cols = ("Наименование", "category", "Артикул", "Линейка")
     def __init__(self, *args) -> None:
         super().__init__(*args)
         self.meta = []
