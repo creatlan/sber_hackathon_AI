@@ -29,7 +29,7 @@ export function ProductCatalog() {
               <Search className="search-icon" />
               <input
                 type="text"
-                placeholder="Поиск по товарам, артикулу, характеристикам..."
+                placeholder="Поиск по товарам"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="search-input"
@@ -47,13 +47,13 @@ export function ProductCatalog() {
         ) : (
           <div className="catalog-list">
             {filteredProducts.map((product, idx) => (
-              <div className="product-card-list" key={product.article || idx}>
+              <div className="product-card-item" key={product.article || idx}>
                 <img
                   src="/image.png"
                   alt={product.name}
-                  className="product-card-list-image"
+                  className="product-card-item-image"
                 />
-                <div className="product-card-list-info">
+                <div className="product-card-item-info">
                   <div><b>Артикул:</b> {product.article}</div>
                   <div><b>Наименование:</b> {product.name}</div>
                   <div><b>Производитель:</b> {product.manufacturer}</div>

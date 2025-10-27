@@ -4,7 +4,6 @@
 
 .admin-header {
   background-color: var(--card);
-  border-bottom: 1px solid var(--border);
 }
 
 .admin-header-content {
@@ -35,6 +34,20 @@
   border-bottom: 2px solid transparent;
   border-radius: 0.5em 0.5em 0 0;
   cursor: pointer;
+  transition: all 0.2s;
+}
+
+.admin-char {
+  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: none;
+  background: transparent;
+  color: var(--muted-foreground);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  border-radius: 0;
   transition: all 0.2s;
 }
 
@@ -237,4 +250,25 @@
 .delete-icon {
   width: 1rem;
   height: 1rem;
+}
+
+/* Collapsible characteristics area */
+.collapsible {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.2s ease;
+  opacity: 0;
+  background-color: var(--card);
+}
+.collapsible.open {
+  max-height: 600px; /* large enough for content */
+  opacity: 1;
+}
+.collapsible-inner {
+  will-change: max-height;
+}
+
+.characteristics-row td {
+  background-color: var(--card);
+  border-top: 1px solid var(--border);
 }

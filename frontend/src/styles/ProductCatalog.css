@@ -1,15 +1,22 @@
-.product-card-list {
+.product-card-item {
   display: flex;
   align-items: flex-start;
   background: var(--card);
-  border: 1px solid #fff;
+  border: 1px solid var(--border);
   border-radius: 1em;
   padding: 1.5rem;
   box-sizing: border-box;
   gap: 2rem;
   transition: box-shadow 0.2s, border-color 0.2s;
+  cursor: pointer;
 }
-.product-card-list-image {
+
+.product-card-item:hover {
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px rgba(0, 172, 134, 0.3);
+}
+
+.product-card-item-image {
   width: 250px;
   height: 250px;
   object-fit: contain;
@@ -17,12 +24,13 @@
   background: var(--secondary);
   flex-shrink: 0;
 }
-.product-card-list-info {
+
+.product-card-item-info {
   display: flex;
   flex-direction: column;
   gap: 0.3em;
   color: var(--foreground);
-  font-size: 1.05em;
+  font-size: 1em;
 }
 .catalog-list {
   display: flex;
@@ -116,11 +124,12 @@
   width: 100%;
   padding: 0.75rem 1rem 0.75rem 3rem;
   background-color: var(--input-background);
-  border: 1px solid white;
+  border: 1px solid var(--border);
   border-radius: 1em;
   color: var(--foreground);
   outline: none;
   transition: all 0.2s;
+  font-size: 1rem;
 }
 
 .search-input::placeholder {

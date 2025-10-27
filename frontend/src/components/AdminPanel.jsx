@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import { FileUpload } from './FileUpload';
-import { Package, Upload, XCircle, Search } from 'lucide-react';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
+import { Package, Upload, XCircle, Search, ChevronDown, ChevronUp } from 'lucide-react';
+import { electricalProducts } from '../utils/electricalData';
 import '../styles/AdminPanel.css';
 
 export function AdminPanel() {
@@ -9,40 +9,20 @@ export function AdminPanel() {
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('products');
+  const [openRows, setOpenRows] = useState({});
 
   useEffect(() => {
-    fetchProducts();
+    // use local test data for admin view
+    setProducts(electricalProducts || []);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
     filterProducts();
   }, [products, searchQuery]);
 
-  const fetchProducts = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-d3405108/products`,
-        {
-          headers: {
-            'Authorization': `Bearer ${publicAnonKey}`,
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch products');
-      }
-
-      const data = await response.json();
-      setProducts(data.products || []);
-    } catch (error) {
-      console.error('Error fetching products:', error);
-      alert('Ошибка загрузки товаров');
-    } finally {
-      setLoading(false);
-    }
-  };
+  
 
   const filterProducts = () => {
     let filtered = [...products];
@@ -50,8 +30,10 @@ export function AdminPanel() {
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter((product) => {
-        const articleNumber = product.characteristics?.['Артикул'] || '';
-        return articleNumber.toLowerCase().includes(query);
+        return (
+          (product.article || '').toLowerCase().includes(query) ||
+          (product.name || '').toLowerCase().includes(query)
+        );
       });
     }
 
@@ -59,36 +41,32 @@ export function AdminPanel() {
   };
 
   const handleFileUpload = async (uploadedProducts) => {
-    await fetchProducts();
-  };
-
-  const handleDeleteProduct = async (productId) => {
-    if (!confirm('Вы уверены, что хотите удалить этот товар?')) {
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-d3405108/products/${productId}`,
-        {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${publicAnonKey}`,
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to delete product');
-      }
-
-      await fetchProducts();
-      alert('Товар успешно удален');
-    } catch (error) {
-      console.error('Error deleting product:', error);
-      alert('Ошибка удаления товара');
+    // merge uploaded (if any) into local products list
+    if (Array.isArray(uploadedProducts) && uploadedProducts.length > 0) {
+      setProducts((prev) => [...uploadedProducts, ...prev]);
     }
   };
+
+  const handleDeleteProduct = (article) => {
+    if (!confirm('Вы уверены, что хотите удалить этот товар?')) return;
+    setProducts((prev) => prev.filter((p) => p.article !== article));
+  };
+
+  const toggleRow = (article) => {
+    setOpenRows((prev) => ({ ...prev, [article]: !prev[article] }));
+  };
+
+  // map product object keys to Russian labels (same as in catalog)
+  const characteristicLabels = {
+    manufacturer: 'Производитель',
+    line: 'Линейка',
+    poles: 'Количество полюсов',
+    nominalCurrent: 'Номинальный ток (А)',
+    breakingCapacity: 'Отключающая способность (кА)',
+    curveType: 'Тип кривой',
+    modules: 'Количество модулей (9мм)'
+  };
+  const charOrder = ['manufacturer','line','poles','nominalCurrent','breakingCapacity','curveType','modules'];
 
   return (
     <div className="admin-container">
@@ -99,7 +77,17 @@ export function AdminPanel() {
           
           {/* Tabs */}
           <div className="admin-tabs">
-            <button className="admin-tab active">
+            <button
+              className={`admin-tab${activeTab === 'products' ? ' active' : ''}`}
+              onClick={() => setActiveTab('products')}
+            >
+              <Package className="tab-icon" />
+              Все товары ({products.length})
+            </button>
+            <button
+              className={`admin-tab${activeTab === 'upload' ? ' active' : ''}`}
+              onClick={() => setActiveTab('upload')}
+            >
               <Upload className="tab-icon" />
               Загрузка файлов
             </button>
@@ -109,24 +97,26 @@ export function AdminPanel() {
 
       <div className="admin-content">
         {/* Upload Section */}
-        <div className="upload-section">
-          <div className="upload-wrapper">
-            <FileUpload onUploadComplete={handleFileUpload} />
-            
-            <div className="upload-info">
-              <h3 className="upload-info-title">Инструкция по загрузке файлов</h3>
-              <ul className="upload-info-list">
-                <li>• Поддерживается формат: XLSX</li>
-                <li>• Файл должен содержать колонки: name (название), description (описание), price (цена), category (категория)</li>
-                <li>• Дополнительные колонки будут добавлены как характеристики товара</li>
-                <li>• После загрузки товары появятся в списке всех товаров</li>
-              </ul>
+        {activeTab === 'upload' && (
+          <div className="upload-section">
+            <div className="upload-wrapper">
+              <FileUpload onUploadComplete={handleFileUpload} />
+              <div className="upload-info">
+                <h3 className="upload-info-title">Инструкция по загрузке файлов</h3>
+                <ul className="upload-info-list">
+                  <li>• Поддерживается формат: XLSX</li>
+                  <li>• Файл должен содержать колонки: name (название), description (описание), price (цена), category (категория)</li>
+                  <li>• Дополнительные колонки будут добавлены как характеристики товара</li>
+                  <li>• После загрузки товары появятся в списке всех товаров</li>
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Products Section */}
-        <div className="products-section">
+        {activeTab === 'products' && (
+          <div className="products-section">
           {/* Search */}
           <div className="products-search-wrapper">
             <div className="products-search">
@@ -156,40 +146,77 @@ export function AdminPanel() {
               <table className="products-table">
                 <thead>
                   <tr>
-                    <th>Название</th>
-                    <th>Категория</th>
-                    <th>Цена</th>
-                    <th>Статус</th>
-                    <th>Действия</th>
+                    <th>Артикул</th>
+                    <th>Наименование</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredProducts.map((product) => (
-                    <tr key={product.id}>
-                      <td>{product.name}</td>
-                      <td>{product.category}</td>
-                      <td className="price-cell">{product.price.toLocaleString('ru-RU')} ₽</td>
-                      <td>
-                        <span className={`status-badge ${product.status}`}>
-                          {product.status === 'approved' ? 'Утверждено' : 'На утверждении'}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          onClick={() => handleDeleteProduct(product.id)}
-                          className="delete-button"
-                        >
-                          <XCircle className="delete-icon" />
-                          Удалить
-                        </button>
-                      </td>
-                    </tr>
+                    <Fragment key={product.article}>
+                      <tr>
+                        <td>{product.article}</td>
+                        <td>{product.name}</td>
+                        <td>
+                          <div style={{display: 'flex', gap: '0.5rem', justifyContent: 'space-between'}}>
+                            <button
+                              onClick={() => toggleRow(product.article)}
+                              className="admin-char"
+                              aria-expanded={!!openRows[product.article]}
+                            >
+                              {openRows[product.article] ? (
+                                <>
+                                  Характеристики
+                                  <ChevronUp className="tab-icon" />
+                                </>
+                              ) : (
+                                <>
+                                  Характеристики
+                                  <ChevronDown className="tab-icon" />
+                                </>
+                              )}
+                            </button>
+                            <button
+                              onClick={() => handleDeleteProduct(product.article)}
+                              className="delete-button"
+                            >
+                              <XCircle className="delete-icon" />
+                              Удалить
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      <tr className="characteristics-row">
+                        <td colSpan={3} style={{padding: 0, borderTop: 'none'}}>
+                          <div className={`collapsible ${openRows[product.article] ? 'open' : ''}`}>
+                            <div className="collapsible-inner">
+                              <div style={{padding: '1rem'}}>
+                                {
+                                  charOrder.map((k) => {
+                                    if (!(k in product)) return null;
+                                    const value = product[k];
+                                    const label = characteristicLabels[k] || k;
+                                    return (
+                                      <div key={k} style={{display: 'flex', justifyContent: 'space-between', padding: '0.25rem 0', borderBottom: '1px solid var(--border)'}}>
+                                        <div style={{color: 'var(--muted-foreground)'}}>{label}</div>
+                                        <div style={{color: 'var(--foreground)'}}>{value !== null && value !== undefined ? String(value) : '-'}</div>
+                                      </div>
+                                    );
+                                  })
+                                }
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
