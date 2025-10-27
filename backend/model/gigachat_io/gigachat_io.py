@@ -1,4 +1,5 @@
 import os
+from typing import List
 
 from openai import OpenAI
 
@@ -31,5 +32,17 @@ class GigaChat:
         return response.choices[0].message.content
 
     def get_schema(self, row: str):
+        prompt = ""
+        return self.send_message(prompt)
+
+    def get_category(self, row: str):
+        prompt = ""
+        return self.send_message(prompt)
+
+    def fill_schema(self, schema: dict, row: str) -> dict:
+        prompt = ""
+        return self.send_message(prompt)
+
+    def choose_most_relevant(self, items: List[str]):
         prompt = ""
         return self.send_message(prompt)
