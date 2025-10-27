@@ -12,7 +12,7 @@ class InitDB:
 
     def init_db(self):
         # open xlsx
-        file_reader = FileReader('../catalogs/Systeme_Electric.xlsx')
+        file_reader = FileReader('../catalogs/Systeme_Electric1.xlsx')
         category_schema = CategorySchemaIO()
         # for each elem
         for row in file_reader:

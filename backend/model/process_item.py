@@ -18,3 +18,14 @@ dummy_data = {
 def process_item(query: QueryModel):
     analogs = dummy_data.get(query.name, [])
     return {"analogs": analogs}
+
+
+"""
+Ток - одинаковый
+Фаза - 1-3 полюсные, обязательно совпадают, УЗО = 2
+Характеристика ПЦД - скорость подключения
+Стойкость может быть больше
+"""
+
+def hardcoded(query, neighbours):
+    pass
