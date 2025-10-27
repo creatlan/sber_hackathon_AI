@@ -1,92 +1,44 @@
 from fastapi import APIRouter
-
 from backend.app.models import QueryModel
-
 
 frontend_routes = APIRouter(prefix="/frontend", tags=["frontend"])
 
+
 @frontend_routes.post("/predict")
 async def predict(query: QueryModel):
-  return {"analogs": [
-        {
-            "Артикул": "SE-C9-001",
-            "Наименование": "Щиток распределительный City9 Set 12 модулей",
-            "Производитель": "Systeme Electric",
-            "Линейка": "City9 Set",
-            "Количество полюсов": 1,
-            "Номинальный ток (А)": 16,
-            "Отключающая способность (кА)": 4.5,
-            "Тип кривой": "C",
-            "Количество модулей (9мм)": 12
-        },
-        {
-            "Артикул": "SE-C9-002",
-            "Наименование": "Автоматический выключатель City9 Set 2 полюса",
-            "Производитель": "Systeme Electric",
-            "Линейка": "City9 Set",
-            "Количество полюсов": 2,
-            "Номинальный ток (А)": 25,
-            "Отключающая способность (кА)": 6,
-            "Тип кривой": "B",
-            "Количество модулей (9мм)": 2
-        },
-        {
-            "Артикул": "SE-C9-003",
-            "Наименование": "Провод медный ВВГ-П 3x2.5",
-            "Производитель": "Systeme Electric",
-            "Линейка": "City9 Set",
-            "Количество полюсов": 0,
-            "Номинальный ток (А)": 20,
-            "Отключающая способность (кА)": "null",
-            "Тип кривой": "null",
-            "Количество модулей (9мм)": 0
-        },
-        {
-            "Артикул": "SE-C9-004",
-            "Наименование": "УЗО City9 Set 4 полюса",
-            "Производитель": "Systeme Electric",
-            "Линейка": "City9 Set",
-            "Количество полюсов": 4,
-            "Номинальный ток (А)": 40,
-            "Отключающая способность (кА)": 6,
-            "Тип кривой": "AC",
-            "Количество модулей (9мм)": 4
-        },
-        {
-            "Артикул": "SE-C9-005",
-            "Наименование": "Щиток навесной City9 Set 24 модуля",
-            "Производитель": "Systeme Electric",
-            "Линейка": "City9 Set",
-            "Количество полюсов": 1,
-            "Номинальный ток (А)": 16,
-            "Отключающая способность (кА)": 4.5,
-            "Тип кривой": "C",
-            "Количество модулей (9мм)": 24
-        },
-        {
-            "Артикул": "SE-C9-006",
-            "Наименование": "Автоматический выключатель City9 Set 1 полюс",
-            "Производитель": "Systeme Electric",
-            "Линейка": "City9 Set",
-            "Количество полюсов": 1,
-            "Номинальный ток (А)": 10,
-            "Отключающая способность (кА)": 4.5,
-            "Тип кривой": "C",
-            "Количество модулей (9мм)": 1
-        }
-    ]}
+    # Minimal stub: backend will implement real prediction
+    return {"analogs": []}
 
 
 @frontend_routes.get("/search/{article}")
 async def search(article: str):
+    # Minimal stub returning a single object when full match
     return {
-            "Артикул": "SE-C9-006",
-            "Наименование": "Автоматический выключатель City9 Set 1 полюс",
-            "Производитель": "Systeme Electric",
-            "Линейка": "City9 Set",
-            "Количество полюсов": 1,
-            "Номинальный ток (А)": 10,
-            "Отключающая способность (кА)": 4.5,
-            "Тип кривой": "C",
-            "Количество модулей (9мм)": 1
-        }
+        "Артикул": "SE-C9-006",
+        "Наименование": "Автоматический выключатель City9 Set 1 полюс",
+        "Производитель": "Systeme Electric",
+        "Линейка": "City9 Set",
+        "Количество полюсов": 1,
+        "Номинальный ток (А)": 10,
+        "Отключающая способность (кА)": 4.5,
+        "Тип кривой": "C",
+        "Количество модулей (9мм)": 1,
+    }
+
+
+@frontend_routes.post("/upload_xlsx")
+async def upload_stub():
+    # Frontend should call root /upload_xlsx/ but we keep a small stub here as well
+    return {"task_id": "frontend-stub", "status": "queued"}
+
+
+@frontend_routes.get("/xlsx_status/{communicational_id}")
+async def xlsx_status_stub(communicational_id: str):
+    # Minimal stub response: no new categories found by default
+    return {"task_id": communicational_id, "status": "completed", "progress": 100, "result": {"new_categories": []}}
+
+
+@frontend_routes.post("/xlsx_status/update_properties/{communicational_id}")
+async def xlsx_status_update_stub(communicational_id: str, shema_properties: dict):
+    # Accept admin selections (stub) — backend will persist later
+    return {"ok": True, "saved": True}

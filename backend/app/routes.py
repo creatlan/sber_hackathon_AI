@@ -1,17 +1,16 @@
-from io import BytesIO
-
-import openpyxl
-from fastapi import UploadFile, File
+from fastapi import APIRouter, UploadFile, File
 from starlette.responses import JSONResponse
 
-from backend.app.main import app
 from backend.app.models import ResponseModel, QueryModel
-from backend.model.file_operators.load_from_xlsx import LoadFromExcel
-from backend.model.process_item import process_item
+
+router = APIRouter()
+
+# Minimal in-memory task store for demo/testing. Backend team should replace with DB/queue.
+TASKS = {}
 
 
 
-@app.post("/predict", response_model=ResponseModel)
+@router.post("/predict", response_model=ResponseModel)
 def predict(query: QueryModel):
     # return process_item(query)
     return {"analogs": [
@@ -84,25 +83,53 @@ def predict(query: QueryModel):
     ]}
 
 
-@app.post("/upload_xlsx/")
+@router.post("/upload_xlsx/")
 async def upload_xlsx(file: UploadFile = File(...)):
     try:
-        # Получаем содержимое файла
-        contents = await file.read()
+        # Read file to consume input (but do not process here)
+        _ = await file.read()
 
-        # Создаём объект LoadFromExcel и загружаем файл
-        excel_loader = LoadFromExcel(contents)
-        excel_loader.load_file()
+        # Create a very small stubbed task entry. Backend should replace with real tasking.
+        import uuid
 
-        # Получаем данные из Excel (например, первые 5 строк)
-        rows = excel_loader.get_rows()
+        task_id = str(uuid.uuid4())
+        TASKS[task_id] = {"status": "queued", "progress": 0, "result": None}
 
-        return {"message": "File uploaded successfully", "data": rows}
+        # For testing: simulate detection of a new category so frontend shows review UI
+        TASKS[task_id]["status"] = "needs_review"
+        TASKS[task_id]["progress"] = 100
+        TASKS[task_id]["result"] = {
+            "new_categories": [
+                {
+                    "category_id": "lamp-temp-1",
+                    "category_name": "Лампочки",
+                    "fields": [
+                        {"name": "мощность", "type": "numeric", "example_values": [5, 7.5, 10]},
+                        {"name": "цвет", "type": "categorical", "example_values": ["тёплый", "холодный"]},
+                        {"name": "цоколь", "type": "categorical", "example_values": ["E27", "GU10"]}
+                    ],
+                    "sample_products": [
+                        {"Артикул": "LMP-001", "Наименование": "Лампочка A", "мощность": 5, "цвет": "тёплый", "цоколь": "E27"},
+                        {"Артикул": "LMP-002", "Наименование": "Лампочка B", "мощность": 7.5, "цвет": "холодный", "цоколь": "GU10"}
+                    ]
+                }
+            ]
+        }
+
+        return {"task_id": task_id, "status": "queued"}
 
     except Exception as e:
         return JSONResponse(status_code=400, content={"message": f"Error: {str(e)}"})
 
 
-@app.get("/")
+@router.get("/xlsx_status/{task_id}")
+def xlsx_status(task_id: str):
+    task = TASKS.get(task_id)
+    if not task:
+        return JSONResponse(status_code=404, content={"message": "task not found"})
+    return {"task_id": task_id, "status": task["status"], "progress": task.get("progress", 0), "result": task.get("result")}
+
+
+@router.get("/")
 def probe():
     return {"ping": "pong"}
