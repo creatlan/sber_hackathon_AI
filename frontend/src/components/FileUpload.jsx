@@ -1,7 +1,12 @@
-import { useState, useRef } from 'react';
-import { Upload, FileSpreadsheet, AlertCircle, CheckCircle } from 'lucide-react';
-import { projectId, publicAnonKey } from '../utils/supabase/info';
-import '../styles/FileUpload.css';
+import { useState, useRef } from "react";
+import {
+  Upload,
+  FileSpreadsheet,
+  AlertCircle,
+  CheckCircle,
+} from "lucide-react";
+import { projectId, publicAnonKey } from "../utils/supabase/info";
+import "../styles/FileUpload.css";
 
 export function FileUpload({ onUploadComplete }) {
   const [uploading, setUploading] = useState(false);
@@ -16,12 +21,12 @@ export function FileUpload({ onUploadComplete }) {
 
     // Validate file type - only XLSX
     const validTypes = [
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'application/vnd.ms-excel',
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-excel",
     ];
 
-    if (!validTypes.includes(file.type) && !file.name.endsWith('.xlsx')) {
-      setError('Поддерживаются только файлы формата XLSX');
+    if (!validTypes.includes(file.type) && !file.name.endsWith(".xlsx")) {
+      setError("Поддерживаются только файлы формата XLSX");
       return;
     }
 
@@ -37,14 +42,14 @@ export function FileUpload({ onUploadComplete }) {
       }, 200);
 
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append("file", file);
 
       const response = await fetch(
         `https://${projectId}.supabase.co/functions/v1/make-server-d3405108/upload`,
         {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Authorization': `Bearer ${publicAnonKey}`,
+            Authorization: `Bearer ${publicAnonKey}`,
           },
           body: formData,
         }
@@ -54,13 +59,13 @@ export function FileUpload({ onUploadComplete }) {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to upload file');
+        throw new Error(errorData.error || "Failed to upload file");
       }
 
       const data = await response.json();
       setProgress(100);
       setSuccess(true);
-      
+
       // Call the callback with uploaded products
       onUploadComplete(data.products);
 
@@ -69,12 +74,14 @@ export function FileUpload({ onUploadComplete }) {
         setSuccess(false);
         setProgress(0);
         if (fileInputRef.current) {
-          fileInputRef.current.value = '';
+          fileInputRef.current.value = "";
         }
       }, 2000);
     } catch (err) {
-      console.error('Upload error:', err);
-      setError(err instanceof Error ? err.message : 'Ошибка при загрузке файла');
+      console.error("Upload error:", err);
+      setError(
+        err instanceof Error ? err.message : "Ошибка при загрузке файла"
+      );
       setProgress(0);
     } finally {
       setUploading(false);
@@ -139,13 +146,8 @@ export function FileUpload({ onUploadComplete }) {
                 <p className="upload-text">
                   Перетащите файл сюда или нажмите для выбора
                 </p>
-                <p className="upload-hint">
-                  Поддерживается формат: XLSX
-                </p>
-                <button
-                  type="button"
-                  className="upload-button"
-                >
+                <p className="upload-hint">Поддерживается формат: XLSX</p>
+                <button type="button" className="upload-button">
                   <Upload className="upload-button-icon" />
                   Выбрать файл
                 </button>

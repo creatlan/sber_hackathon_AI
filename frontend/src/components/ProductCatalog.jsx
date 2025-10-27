@@ -1,23 +1,23 @@
-
-import { useState } from 'react';
-import { electricalProducts } from '../utils/electricalData';
-import { Search } from 'lucide-react';
-import '../styles/ProductCatalog.css';
-
+import { useState } from "react";
+import { electricalProducts } from "../utils/electricalData";
+import { Search } from "lucide-react";
+import "../styles/ProductCatalog.css";
 
 export function ProductCatalog() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Фильтрация по поиску
-  const filteredProducts = electricalProducts.filter((product) => {
-    const query = searchQuery.toLowerCase();
-    return (
-      product.name.toLowerCase().includes(query) ||
-      product.article.toLowerCase().includes(query) ||
-      product.manufacturer.toLowerCase().includes(query) ||
-      (product.line && product.line.toLowerCase().includes(query))
-    );
-  }).slice(0, 6);
+  const filteredProducts = electricalProducts
+    .filter((product) => {
+      const query = searchQuery.toLowerCase();
+      return (
+        product.name.toLowerCase().includes(query) ||
+        product.article.toLowerCase().includes(query) ||
+        product.manufacturer.toLowerCase().includes(query) ||
+        (product.line && product.line.toLowerCase().includes(query))
+      );
+    })
+    .slice(0, 6);
 
   return (
     <div className="catalog-container">
@@ -54,15 +54,36 @@ export function ProductCatalog() {
                   className="product-card-item-image"
                 />
                 <div className="product-card-item-info">
-                  <div><b>Артикул:</b> {product.article}</div>
-                  <div><b>Наименование:</b> {product.name}</div>
-                  <div><b>Производитель:</b> {product.manufacturer}</div>
-                  <div><b>Линейка:</b> {product.line}</div>
-                  <div><b>Количество полюсов:</b> {product.poles}</div>
-                  <div><b>Номинальный ток (А):</b> {product.nominalCurrent}</div>
-                  <div><b>Отключающая способность (кА):</b> {product.breakingCapacity !== null ? product.breakingCapacity : '-'}</div>
-                  <div><b>Тип кривой:</b> {product.curveType || '-'}</div>
-                  <div><b>Количество модулей (9мм):</b> {product.modules}</div>
+                  <div>
+                    <b>Артикул:</b> {product.article}
+                  </div>
+                  <div>
+                    <b>Наименование:</b> {product.name}
+                  </div>
+                  <div>
+                    <b>Производитель:</b> {product.manufacturer}
+                  </div>
+                  <div>
+                    <b>Линейка:</b> {product.line}
+                  </div>
+                  <div>
+                    <b>Количество полюсов:</b> {product.poles}
+                  </div>
+                  <div>
+                    <b>Номинальный ток (А):</b> {product.nominalCurrent}
+                  </div>
+                  <div>
+                    <b>Отключающая способность (кА):</b>{" "}
+                    {product.breakingCapacity !== null
+                      ? product.breakingCapacity
+                      : "-"}
+                  </div>
+                  <div>
+                    <b>Тип кривой:</b> {product.curveType || "-"}
+                  </div>
+                  <div>
+                    <b>Количество модулей (9мм):</b> {product.modules}
+                  </div>
                 </div>
               </div>
             ))}

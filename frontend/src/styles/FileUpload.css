@@ -1,8 +1,8 @@
 .file-upload-container {
-  background-color: var(--card);
-  border-radius: 1em;
   border: 1px solid var(--border);
+  border-radius: 1em;
   padding: 1.5rem;
+  background-color: var(--card);
 }
 
 .file-upload-title {
@@ -27,8 +27,8 @@
 }
 
 .file-upload-label {
-  cursor: pointer;
   display: block;
+  cursor: pointer;
 }
 
 .file-upload-content {
@@ -40,49 +40,51 @@
 .upload-spinner {
   width: 3rem;
   height: 3rem;
-  border: 2px solid transparent;
-  border-top-color: var(--primary);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
   margin-bottom: 1rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  border-top-color: var(--primary);
+  animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .upload-status {
-  color: var(--muted-foreground);
   margin-bottom: 0.5rem;
+  color: var(--muted-foreground);
 }
 
 .upload-progress-bar {
   width: 100%;
   max-width: 20rem;
-  background-color: rgba(255, 255, 255, 0.1);
-  border-radius: 9999px;
   height: 0.5rem;
   margin-bottom: 0.5rem;
+  border-radius: 9999px;
   overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 .upload-progress-fill {
-  background-color: var(--primary);
   height: 0.5rem;
   border-radius: 9999px;
+  background-color: var(--primary);
   transition: width 0.3s;
 }
 
 .upload-percentage {
-  font-size: 0.875rem;
   color: var(--muted-foreground);
+  font-size: 0.875rem;
 }
 
 .upload-success-icon {
   width: 3rem;
   height: 3rem;
-  color: var(--primary);
   margin-bottom: 1rem;
+  color: var(--primary);
 }
 
 .upload-success-text {
@@ -92,32 +94,32 @@
 .upload-icon {
   width: 3rem;
   height: 3rem;
-  color: var(--muted-foreground);
   margin-bottom: 1rem;
+  color: var(--muted-foreground);
 }
 
 .upload-text {
-  color: var(--foreground);
   margin-bottom: 0.5rem;
+  color: var(--foreground);
 }
 
 .upload-hint {
-  font-size: 0.875rem;
   color: var(--muted-foreground);
+  font-size: 0.875rem;
 }
 
 .upload-button {
-  margin-top: 1rem;
-  padding: 0.5rem 1rem;
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-  border: none;
-  border-radius: 0.5em;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  margin-top: 1rem;
+  border: none;
+  border-radius: 0.5em;
+  padding: 0.5rem 1rem;
+  color: var(--primary-foreground);
+  background-color: var(--primary);
   transition: background-color 0.2s;
+  cursor: pointer;
 }
 
 .upload-button:hover {
@@ -130,30 +132,30 @@
 }
 
 .upload-error {
-  margin-top: 1rem;
-  background-color: rgba(212, 24, 61, 0.1);
-  border: 1px solid rgba(212, 24, 61, 0.3);
-  border-radius: 1em;
-  padding: 1rem;
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
+  margin-top: 1rem;
+  border: 1px solid rgba(212, 24, 61, 0.3);
+  border-radius: 1em;
+  padding: 1rem;
+  background-color: rgba(212, 24, 61, 0.1);
 }
 
 .upload-error-icon {
+  flex-shrink: 0;
   width: 1.25rem;
   height: 1.25rem;
-  color: var(--destructive);
-  flex-shrink: 0;
   margin-top: 0.125rem;
+  color: var(--destructive);
 }
 
 .upload-error-title {
-  color: var(--destructive);
   margin-bottom: 0.25rem;
+  color: var(--destructive);
 }
 
 .upload-error-message {
-  font-size: 0.875rem;
   color: var(--destructive);
+  font-size: 0.875rem;
 }

@@ -13,7 +13,7 @@
 }
 
 .admin-title {
-  margin-bottom: 1rem;
+  margin-block: 1rem;
   color: var(--foreground);
 }
 
@@ -24,31 +24,31 @@
 }
 
 .admin-tab {
-  padding: 0.5rem 1rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   border: none;
-  background: transparent;
-  color: var(--muted-foreground);
-  border-bottom: 2px solid transparent;
   border-radius: 0.5em 0.5em 0 0;
-  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  padding: 0.5rem 1rem;
+  color: var(--muted-foreground);
+  background: transparent;
   transition: all 0.2s;
+  cursor: pointer;
 }
 
 .admin-char {
-  padding: 0.5rem 1rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   border: none;
-  background: transparent;
-  color: var(--muted-foreground);
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
   border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0.5rem 1rem;
+  color: var(--muted-foreground);
+  background: transparent;
   transition: all 0.2s;
+  cursor: pointer;
 }
 
 .admin-tab:hover {
@@ -69,10 +69,9 @@
 .admin-content {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: 1rem;
 }
 
-/* Upload Section */
 .upload-section {
   margin-bottom: 2rem;
 }
@@ -84,10 +83,10 @@
 
 .upload-info {
   margin-top: 2rem;
-  background-color: rgba(26, 37, 50, 0.5);
   border: 1px solid rgba(0, 172, 134, 0.2);
   border-radius: 1em;
   padding: 1rem;
+  background-color: rgba(26, 37, 50, 0.5);
 }
 
 .upload-info-title {
@@ -99,14 +98,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.875rem;
-  color: var(--muted-foreground);
-  list-style: none;
-  padding: 0;
   margin: 0;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  list-style: none;
 }
 
-/* Products Section */
 .products-section {
   margin-top: 2rem;
 }
@@ -122,31 +120,33 @@
 
 .search-icon {
   position: absolute;
-  left: 0.75rem;
   top: 50%;
-  transform: translateY(-50%);
+  left: 0.75rem;
   width: 1.25rem;
   height: 1.25rem;
   color: var(--muted-foreground);
+  transform: translateY(-50%);
 }
 
 .products-loading {
-  text-align: center;
   padding: 3rem 1rem;
+  text-align: center;
 }
 
 .loading-spinner {
   width: 3rem;
   height: 3rem;
-  border: 2px solid transparent;
-  border-top-color: var(--primary);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
   margin: 0 auto 1rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  border-top-color: var(--primary);
+  animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .loading-text {
@@ -154,18 +154,18 @@
 }
 
 .products-empty {
-  text-align: center;
-  padding: 3rem 1rem;
-  background-color: var(--card);
-  border-radius: 1em;
   border: 1px solid var(--border);
+  border-radius: 1em;
+  padding: 3rem 1rem;
+  text-align: center;
+  background-color: var(--card);
 }
 
 .empty-icon {
   width: 4rem;
   height: 4rem;
-  color: var(--muted-foreground);
   margin: 0 auto 1rem;
+  color: var(--muted-foreground);
 }
 
 .empty-text {
@@ -173,10 +173,10 @@
 }
 
 .products-table-wrapper {
-  background-color: var(--card);
-  border-radius: 1em;
   border: 1px solid var(--border);
+  border-radius: 1em;
   overflow: hidden;
+  background-color: var(--card);
 }
 
 .products-table {
@@ -190,8 +190,8 @@
 
 .products-table th {
   padding: 0.75rem 1rem;
-  text-align: left;
   color: var(--foreground);
+  text-align: left;
 }
 
 .products-table tbody tr {
@@ -214,33 +214,33 @@
 
 .status-badge {
   display: inline-block;
-  padding: 0.25rem 0.5rem;
   border-radius: 0.5em;
+  padding: 0.25rem 0.5rem;
   font-size: 0.875rem;
 }
 
 .status-badge.approved {
-  background-color: rgba(0, 172, 134, 0.2);
   color: var(--primary);
+  background-color: rgba(0, 172, 134, 0.2);
 }
 
 .status-badge.pending {
-  background-color: var(--muted);
   color: var(--muted-foreground);
+  background-color: var(--muted);
 }
 
 .delete-button {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  background-color: var(--destructive);
-  color: var(--destructive-foreground);
   border: none;
   border-radius: 0.5em;
-  cursor: pointer;
+  padding: 0.25rem 0.75rem;
+  color: var(--destructive-foreground);
   font-size: 0.875rem;
+  background-color: var(--destructive);
   transition: background-color 0.2s;
+  cursor: pointer;
 }
 
 .delete-button:hover {
@@ -255,13 +255,13 @@
 /* Collapsible characteristics area */
 .collapsible {
   max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.3s ease, opacity 0.2s ease;
   opacity: 0;
+  overflow: hidden;
   background-color: var(--card);
+  transition: max-height 0.3s ease, opacity 0.2s ease;
 }
 .collapsible.open {
-  max-height: 600px; /* large enough for content */
+  max-height: 600px;
   opacity: 1;
 }
 .collapsible-inner {
@@ -269,6 +269,6 @@
 }
 
 .characteristics-row td {
-  background-color: var(--card);
   border-top: 1px solid var(--border);
+  background-color: var(--card);
 }
