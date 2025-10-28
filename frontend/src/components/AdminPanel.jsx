@@ -23,6 +23,35 @@ export function AdminPanel() {
   const searchAbortRef = useRef(null);
   const [activeTab, setActiveTab] = useState("products");
   const [openRows, setOpenRows] = useState({});
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalTaskId, setModalTaskId] = useState(null);
+  const [modalStatus, setModalStatus] = useState(null);
+  const [modalProgress, setModalProgress] = useState(0);
+  const [modalResult, setModalResult] = useState(null);
+  const modalPollRef = useRef(null);
+  const [modalSelections, setModalSelections] = useState({});
+  const [modalSaving, setModalSaving] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (modalPollRef.current) {
+        clearInterval(modalPollRef.current);
+        modalPollRef.current = null;
+      }
+    };
+  }, []);
+
+  // prevent background scrolling while modal open
+  useEffect(() => {
+    if (modalOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [modalOpen]);
 
   useEffect(() => {
     // use local test data for admin view
@@ -61,7 +90,6 @@ export function AdminPanel() {
   useEffect(() => {
     // clear previous debounce
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
-
     // if query empty - clear search results and abort any inflight request
     if (!searchQuery || searchQuery.trim() === "") {
       if (searchAbortRef.current) searchAbortRef.current.abort();
@@ -128,11 +156,81 @@ export function AdminPanel() {
       if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     };
   }, [searchQuery]);
-  const handleFileUpload = async (uploadedProducts) => {
-    // merge uploaded (if any) into local products list
-    if (Array.isArray(uploadedProducts) && uploadedProducts.length > 0) {
-      setProducts((prev) => [...uploadedProducts, ...prev]);
+  const handleFileUpload = async (taskOrData) => {
+    // FileUpload now returns a task_id (string) for polling
+    if (!taskOrData) return;
+
+    // if it's an object with task_id
+    const taskId = typeof taskOrData === "string" ? taskOrData : taskOrData.task_id || null;
+    if (!taskId) {
+      // fallback: if received products array directly, merge
+      if (Array.isArray(taskOrData) && taskOrData.length > 0) {
+        setProducts((prev) => [...taskOrData, ...prev]);
+      }
+      return;
     }
+
+    // open modal and start polling status
+    setModalOpen(true);
+    setModalTaskId(taskId);
+    setModalStatus("queued");
+    setModalProgress(0);
+    setModalResult(null);
+
+    // clear any existing poll
+    if (modalPollRef.current) {
+      clearInterval(modalPollRef.current);
+    }
+
+    modalPollRef.current = setInterval(async () => {
+      try {
+        const res = await fetch(`http://localhost:7777/xlsx_status/${taskId}`);
+        if (!res.ok) {
+          const txt = await res.text();
+          console.error("status fetch failed", txt);
+          return;
+        }
+        const data = await res.json();
+        setModalStatus(data.status);
+        setModalProgress(data.progress || 0);
+        setModalResult(data.result || null);
+
+        if (data.status === "completed") {
+          // ingest completed; close poll after short delay
+          clearInterval(modalPollRef.current);
+          modalPollRef.current = null;
+          setTimeout(() => setModalOpen(false), 1200);
+          // if returned ingested rows, optionally merge
+          if (data.result && data.result.ingested_count) {
+            // no automatic merging for now
+          }
+        } else if (data.status === "needs_review") {
+          // stop polling and show result for admin review
+          clearInterval(modalPollRef.current);
+          modalPollRef.current = null;
+          // initialize selections with sensible defaults
+          try {
+            const nc = data.result?.new_categories || [];
+            const sel = {};
+            nc.forEach((cat) => {
+              sel[cat.category_id] = {};
+              (cat.fields || []).forEach((f) => {
+                if (f.type === "numeric") sel[cat.category_id][f.name] = "equal";
+                else sel[cat.category_id][f.name] = "important";
+              });
+            });
+            setModalSelections(sel);
+          } catch (e) {
+            setModalSelections({});
+          }
+        } else if (data.status === "failed") {
+          clearInterval(modalPollRef.current);
+          modalPollRef.current = null;
+        }
+      } catch (e) {
+        console.error("poll error", e);
+      }
+    }, 2000);
   };
 
   const handleDeleteProduct = (article) => {
@@ -142,6 +240,64 @@ export function AdminPanel() {
 
   const toggleRow = (article) => {
     setOpenRows((prev) => ({ ...prev, [article]: !prev[article] }));
+  };
+
+  const handleSelectionChange = (categoryId, fieldName, value) => {
+    setModalSelections((prev) => {
+      const next = { ...prev };
+      if (!next[categoryId]) next[categoryId] = {};
+      next[categoryId][fieldName] = value;
+      return next;
+    });
+  };
+
+  const handleSaveSelections = async () => {
+    if (!modalTaskId || !modalResult) return;
+    setModalSaving(true);
+    try {
+      const accepted_categories = (modalResult.new_categories || []).map((cat) => {
+        const fields = (cat.fields || []).map((f) => ({
+          name: f.name,
+          type: f.type,
+          rule: (modalSelections[cat.category_id] || {})[f.name] || (f.type === "numeric" ? "equal" : "important"),
+        }));
+        return {
+          category_id: cat.category_id,
+          category_name: cat.category_name,
+          fields,
+        };
+      });
+
+      const body = { task_id: modalTaskId, accepted_categories };
+
+      const res = await fetch(`http://localhost:7777/frontend/xlsx_status/update_properties/${encodeURIComponent(modalTaskId)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(txt || `Status ${res.status}`);
+      }
+
+      const data = await res.json();
+      // assume { ok: true } on success
+      if (data && data.ok) {
+        // show success and close
+        setModalSaving(false);
+        setModalOpen(false);
+        setModalResult(null);
+        setModalSelections({});
+      } else {
+        setModalSaving(false);
+        alert("Сервер вернул неожиданное значение: " + JSON.stringify(data));
+      }
+    } catch (e) {
+      console.error("save error", e);
+      setModalSaving(false);
+      alert("Ошибка при сохранении: " + (e.message || e));
+    }
   };
 
   // map product object keys to Russian labels (same as in catalog)
@@ -198,7 +354,93 @@ export function AdminPanel() {
         {activeTab === "upload" && (
           <div className="upload-section">
             <div className="upload-wrapper">
-              <FileUpload onUploadComplete={handleFileUpload} />
+                <FileUpload onUploadComplete={handleFileUpload} />
+                {/* Modal for upload status and new-category review */}
+                {modalOpen && (
+                  <div className="modal-overlay">
+                    <div className="modal-card">
+                      <h3>Статус загрузки</h3>
+                      <p>Task ID: {modalTaskId}</p>
+                      <p>Статус: {modalStatus}</p>
+                      <p>Прогресс: {modalProgress}%</p>
+
+                      {modalStatus === "processing" && <p>Обработка...</p>}
+
+                      {modalStatus === "completed" && (
+                        <div>
+                          <p>Загрузка завершена. Ничего нового не найдено.</p>
+                          <button onClick={() => setModalOpen(false)}>Закрыть</button>
+                        </div>
+                      )}
+
+                      {modalStatus === "failed" && (
+                        <div>
+                          <p>Ошибка обработки</p>
+                          <pre style={{ whiteSpace: "pre-wrap" }}>{JSON.stringify(modalResult)}</pre>
+                          <button onClick={() => setModalOpen(false)}>Закрыть</button>
+                        </div>
+                      )}
+
+                      {modalStatus === "needs_review" && modalResult && (
+                        <div>
+                          <h4>Найдены новые категории (требуется проверка)</h4>
+
+                          {(modalResult.new_categories || []).length > 0 ? (
+                            (modalResult.new_categories || []).map((cat) => (
+                              <div key={cat.category_id} className="detected-category">
+                                <h5 style={{ margin: "0.25rem 0" }}>{cat.category_name}</h5>
+
+                                <div style={{ overflow: "auto" }}>
+                                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                                    <thead>
+                                      <tr>
+                                        <th style={{ textAlign: "left", padding: "0.25rem", borderBottom: "1px solid var(--border)" }}>Поле</th>
+                                        <th style={{ textAlign: "left", padding: "0.25rem", borderBottom: "1px solid var(--border)" }}>Тип</th>
+                                        <th style={{ textAlign: "left", padding: "0.25rem", borderBottom: "1px solid var(--border)" }}>Правило</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {(cat.fields || []).map((f) => (
+                                        <tr key={f.name}>
+                                          <td style={{ padding: "0.25rem", borderBottom: "1px solid var(--border)" }}>{f.name}</td>
+                                          <td style={{ padding: "0.25rem", borderBottom: "1px solid var(--border)" }}>{f.type}</td>
+                                          <td style={{ padding: "0.25rem", borderBottom: "1px solid var(--border)" }}>
+                                            {f.type === "numeric" ? (
+                                              <select value={(modalSelections[cat.category_id] || {})[f.name] || "equal"} onChange={(e) => handleSelectionChange(cat.category_id, f.name, e.target.value)}>
+                                                <option value="greater">Больше</option>
+                                                <option value="greater_or_equal">Больше или равно</option>
+                                                <option value="equal">Равно</option>
+                                                <option value="less_or_equal">Меньше или равно</option>
+                                                <option value="less">Меньше</option>
+                                                <option value="ignore">Не важно</option>
+                                              </select>
+                                            ) : (
+                                              <select value={(modalSelections[cat.category_id] || {})[f.name] || "important"} onChange={(e) => handleSelectionChange(cat.category_id, f.name, e.target.value)}>
+                                                <option value="important">Важно</option>
+                                                <option value="ignore">Не важно</option>
+                                              </select>
+                                            )}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+
+                              </div>
+                            ))
+                          ) : (
+                            <p>Нет новых категорий для проверки.</p>
+                          )}
+
+                          <div style={{ marginTop: "1.25rem", display: "flex", gap: "0.75rem" }}>
+                            <button className="save-button" onClick={handleSaveSelections} disabled={modalSaving}>{modalSaving ? "Сохранение..." : "Сохранить"}</button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               <div className="upload-info">
                 <h3 className="upload-info-title">
                   Инструкция по загрузке файлов

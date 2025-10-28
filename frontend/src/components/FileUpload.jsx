@@ -44,16 +44,11 @@ export function FileUpload({ onUploadComplete }) {
       const formData = new FormData();
       formData.append("file", file);
 
-      const response = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/make-server-d3405108/upload`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${publicAnonKey}`,
-          },
-          body: formData,
-        }
-      );
+      // POST file to local backend upload endpoint
+      const response = await fetch(`http://localhost:7777/upload_xlsx/`, {
+        method: "POST",
+        body: formData,
+      });
 
       clearInterval(progressInterval);
 
@@ -66,8 +61,13 @@ export function FileUpload({ onUploadComplete }) {
       setProgress(100);
       setSuccess(true);
 
-      // Call the callback with uploaded products
-      onUploadComplete(data.products);
+      // Call the callback with the returned task id (for status polling)
+      if (data && data.task_id) {
+        onUploadComplete(data.task_id);
+      } else {
+        // fallback: pass full response
+        onUploadComplete(data);
+      }
 
       // Reset after 2 seconds
       setTimeout(() => {

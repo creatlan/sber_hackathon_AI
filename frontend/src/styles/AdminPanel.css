@@ -272,3 +272,82 @@
   border-top: 1px solid var(--border);
   background-color: var(--card);
 }
+
+/* Modal styles for upload review */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.modal-card {
+  background: var(--card);
+  color: var(--foreground);
+  padding: 1.5rem 1.75rem;
+  border-radius: 0.9rem;
+  max-width: 900px;
+  width: 92%;
+  max-height: 84vh;
+  overflow: auto;
+  font-size: 16px;
+  line-height: 1.4;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+/* Detected categories stacked nicely */
+.detected-category {
+  margin-bottom: 1.75rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem;
+  padding-top: 0.5rem;
+}
+/* Save button styles */
+.save-button {
+  background-color: var(--primary);
+  color: white;
+  border: none;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+  font-weight: 600;
+}
+.save-button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.save-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.18);
+}
+
+/* Increase spacing inside detected category blocks */
+.modal-card h3 { font-size: 2rem; margin-bottom: 0.5rem; }
+.modal-card h4 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+.modal-card h5 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+.detected-category { margin-bottom: 1.25rem; padding-bottom: 0.75rem; }
+.modal-card table th, .modal-card table td { font-size: 1rem; padding: 0.6rem 0.5rem; }
+
+/* Make selects in modal look nicer and larger */
+.modal-card select {
+  font-size: 0.98rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(0,0,0,0.12);
+  background: #ffffff;
+  color: #0b0b0b; /* make selected text black */
+  min-width: 160px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.modal-card select:focus {
+  outline: none;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+}
+/* dropdown option styling (note: styling options is limited across browsers) */
+.modal-card select option {
+  color: #0b0b0b;
+  background: #ffffff;
+}
