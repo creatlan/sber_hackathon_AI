@@ -54,7 +54,7 @@ MONGO_URI=mongodb://localhost:27017 # значение по умолчанию
 
 ```powershell
 # из корня репозитория, где вы активировали .venv
-uvicorn backend.app.main:app --host 0.0.0.0 --port 7777 --reload
+python -m uvicorn backend.app.main:app --reload --port 7777
 
 # или запустить файл напрямую (main.py содержит uvicorn.run в блоке __main__)
 python -m backend.app.main
