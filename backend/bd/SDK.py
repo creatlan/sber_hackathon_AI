@@ -25,6 +25,8 @@ class CollectionSDK:
         "equal": "=",
     }
 
+    unique_col = "Артикул (аналог)"
+
     rules_mapping = {
         "=": lambda field: {"$eq": field},
         ">": lambda field: {"$gt": field},
@@ -34,6 +36,9 @@ class CollectionSDK:
     }
 
     def __init__(self, strictness_schema: list[dict[str, str]], connection: Optional[MongoConnection] = None):
+        self.unique_col = CollectionSDK.unique_col
+        self.connection = connection or MongoConnection()
+        self.collection = self.connection.get_collection("switches")
         self.strictness_schema = {
             rule["name"]: CollectionSDK.name_to_token[rule["rule"]]
             for rule in strictness_schema
@@ -41,9 +46,6 @@ class CollectionSDK:
                and "rule" in rule
                and CollectionSDK.name_to_token[rule["rule"]]!=""
         }
-
-        self.connection = connection or MongoConnection()
-        self.collection = self.connection.get_collection("switches")
         self.rules = {
             key: CollectionSDK.rules_mapping[val]
             for key, val in self.strictness_schema.items()
@@ -64,6 +66,9 @@ class CollectionSDK:
         return self.collection.find_all(
             pattern
         )
+
+    def get_by_unique_col(self, val):
+        return self.collection.find_one({self.unique_col: {"$eq": val}})
 
     def drop(self):
         self.collection.drop()
