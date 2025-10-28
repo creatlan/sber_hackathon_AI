@@ -29,46 +29,7 @@ from typing import Any, Dict, List
 import math
 import pandas as pd
 
-
-strictness_schema = [{'name': 'Кол-во полюсов', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Ном. ток, А', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Откл. способность, кА', 'type': 'str', 'rule': 'greater_or_equal'},
-            {'name': 'Тип кривой', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Чувствительность, мА', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Тип ВДТ', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Селективный ВДТ', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Ном. рабочее напряжение расцепителя, В пер. ток', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Ном. ток AC-7a, А', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Ном. ток AC-7b, А', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Тип контактов', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Цвет/тип индикатора', 'type': 'str', 'rule': 'ignore'},
-            {'name': 'Класс ОПН', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Максимальное рабочее напряжение Uc, В', 'type': 'str', 'rule': 'greater_or_equal'},
-            {'name': 'Максимальный разрядный ток Imax, кА', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Кол-во модулей (кратно 9 мм)', 'type': 'str', 'rule': 'equal'},
-            {'name': 'Артикул (Аналог)', 'type': 'str', 'rule': 'ignore'}]
-
-
-TARGET_FIELDS: Dict[str, str] = {
-    "Кол-во полюсов": "str",
-    "Ном. ток, А": "int",
-    "Откл. способность, кА": "float",
-    "Тип кривой": "str",
-    "Чувствительность, мА": "int",
-    "Тип ВДТ": "str",
-    "Селективный ВДТ": "bool",
-    "Ном. рабочее напряжение расцепителя, В пер. ток": "int",
-    "Ном. ток AC-7a, А": "int",
-    "Ном. ток AC-7b, А": "int",
-    "Тип контактов": "str",
-    "Цвет/тип индикатора": "str",
-    "Класс ОПН": "str",
-    "Максимальное рабочее напряжение Uc, В": "int",
-    "Максимальный разрядный ток Imax, кА": "float",
-    "Кол-во модулей (кратно 9 мм)": "int",
-    "Артикул (Аналог)": "str",
-    "Наименование": "str",
-}
+TARGET_FIELDS: Dict[str, str] = {}
 
 _NUM_RE = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
 _VOLT_RE = re.compile(r"(\d{2,4})\s*([vв])\b", flags=re.IGNORECASE)
@@ -149,7 +110,7 @@ def build_row_dict(row: Dict[str, Any]) -> Dict[str, Any]:
         # всегда добавляем ключ; если пусто/прочерк — пустая строка
         out[field] = val if val is not None else ""
     # Наименование — берем напрямую (последний столбец по ТЗ, всегда есть)
-    name_val = out["Наименование"]
+    name_val = out["Наименование "]
     # Вольтаж — всегда извлекаем из Наименования, независимо от наличия колонки Вольтаж
     volt = extract_voltage_from_text(name_val)
     out["Вольтаж, В"] = volt if volt is not None else ""
@@ -157,19 +118,53 @@ def build_row_dict(row: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def parse_excel_to_dicts(xlsx_path: Path) -> List[Dict[str, Any]]:
+    global TARGET_FIELDS
     df = pd.read_excel(str(xlsx_path))
     results: List[Dict[str, Any]] = []
+    headers = list(df.columns)
+    first_data_row = df.iloc[0]  # Первая строка с данными (после заголовков)
+        
+    for col in headers:
+        val = first_data_row[col]
+            
+            # Определяем тип по фактическому значению в первой строке
+        if pd.isna(val):
+                # Если пусто - используем str
+            TARGET_FIELDS[col] = "str"
+        elif isinstance(val, bool):
+            TARGET_FIELDS[col] = "bool"
+        elif isinstance(val, int):
+            TARGET_FIELDS[col] = "int"
+        elif isinstance(val, float):
+            TARGET_FIELDS[col] = "float"
+        else:
+                # Анализируем строковое значение
+            str_val = str(val).strip()
+            if str_val.lower() in ["да", "нет", "yes", "no", "true", "false"]:
+                TARGET_FIELDS[col] = "bool"
+                # Пробуем распознать число
+            elif re.match(r'^-?\d+$', str_val):
+                TARGET_FIELDS[col] = "int"
+            elif re.match(r'^-?\d+[.,]\d+$', str_val):
+                TARGET_FIELDS[col] = "float"
+            else:
+                TARGET_FIELDS[col] = "str"
+        # Наименование всегда str
+    TARGET_FIELDS["Наименование "] = "str"
+
+    print(TARGET_FIELDS)
+    
     for _, r in df.iterrows():
         row = {col: r[col] for col in df.columns}
         # Жёстко берём Наименование из последнего столбца, чтобы избежать
         # рассинхрона по названию заголовка (пробелы/регистры).
         last_val = r.iloc[-1]
-        if isinstance(last_val, float) and math.isnan(last_val):
-            row["Наименование"] = ""
-        else:
-            row["Наименование"] = str(last_val).strip()
+        # if isinstance(last_val, float) and math.isnan(last_val):
+        #     row["Наименование"] = ""
+        # else:
+        #     row["Наименование"] = str(last_val).strip()
         results.append(build_row_dict(row))
-
+    print(results[0:2])
     return results
 
 
@@ -184,3 +179,9 @@ def parse_file() -> list[dict[str, Any]]:
     excel_path = (base_dir / ".." / "catalogs" / "Systeme_Electric.xlsx").resolve()
     data = parse_excel_to_dicts(excel_path)
     return data
+
+if __name__ == "__main__":
+    data = parse_file()
+    base_dir = Path(__file__).parent
+    out_json_path = (base_dir / ".." / "catalogs" / "Systeme_Electric_parsed.json").resolve()
+    save_dicts_to_json(data, out_json_path)
