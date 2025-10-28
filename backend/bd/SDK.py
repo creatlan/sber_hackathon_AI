@@ -1,7 +1,14 @@
 from typing import Optional, Dict, Any, List
 
+import numpy as np
 from pymongo import MongoClient
 import os
+from sentence_transformers import SentenceTransformer
+from sympy.printing.pytorch import torch
+
+from sklearn.metrics.pairwise import cosine_similarity  # Используем scikit-learn
+
+model = SentenceTransformer('paraphrase-MiniLM-L6-v2')
 
 
 class MongoConnection:
@@ -35,6 +42,7 @@ class CollectionSDK:
         "<=": lambda field: {"$lte": field},
     }
     rules = None
+    product_vectors = []
 
     def __init__(self, strictness_schema: list[dict[str, str]] = None, connection: Optional[MongoConnection] = None):
         self.unique_col = CollectionSDK.unique_col
@@ -47,7 +55,7 @@ class CollectionSDK:
             for rule in strictness_schema
             if "name" in rule
                and "rule" in rule
-               and CollectionSDK.name_to_token[rule["rule"]]!=""
+               and CollectionSDK.name_to_token[rule["rule"]] != ""
         }
         CollectionSDK.rules = {
             key: CollectionSDK.rules_mapping[val]
@@ -58,23 +66,40 @@ class CollectionSDK:
     # ADD TO DB
     def create_new(self, doc: dict) -> str:
         result = self.collection.insert_one(doc)
-        return str(result.inserted_id)
+        CollectionSDK.product_vectors.append(self.preprocess(doc).reshape(1, -1)[0])
+        return result.inserted_id
 
-    def get_analogical(self, ref: dict[str, str | int | float]) -> List[Dict[str, Any]]:
-        pattern = {
-            feature_name: self.rules[feature_name](val)
-            for feature_name, val in ref.items()
-            if feature_name in self.rules
-        }
-        return list(self.collection.find(
-            pattern
-        ))
+    def get_analogical(self, ref: dict[str, str | int | float], limit: int = 6) -> List[Dict[str, Any]]:
+        # Получаем векторное представление для референсного товара (выполняется один раз)
+        print(len(self.product_vectors))  # Это должно теперь работать корректно
+        ref_vector = self.preprocess(ref)
+
+        # Извлекаем все товары из базы
+        all_products = list(self.collection.find({}))
+
+        # Преобразуем списки в NumPy массивы
+        ref_vector = np.array(ref_vector).reshape(1, -1)
+        product_vectors = np.array(self.product_vectors)
+
+        # Вычисляем косинусное сходство между вектором референсного товара и векторами товаров из базы
+        similarities = cosine_similarity(ref_vector, product_vectors)[0]
+
+        # Сортируем товары по сходству и берем топ N (например, 6)
+        top_indices = similarities.argsort()[-limit:][::-1]
+        return [all_products[i] for i in top_indices]
+
+
+    def preprocess(self, ref: dict[str, str | int | float]) -> np.ndarray:
+        """Функция для преобразования характеристик товара в векторное представление."""
+        ref_string = " ".join([str(ref[key]) for key in ref])  # Объединяем все характеристики товара в строку
+        return model.encode([ref_string])[0]  # Получаем векторное представление
 
     def get_by_unique_col(self, val):
         return self.collection.find_one({self.unique_col: {"$eq": val}})
 
     def drop(self):
         self.collection.drop()
+        CollectionSDK.product_vectors = []
         CollectionSDK.rules = None
 
     # def delete_switch(self, switch_id: str) -> bool:

@@ -3,6 +3,7 @@ from datetime import datetime
 from backend.app.models import QueryModel, ResponseModel
 from backend.model.gigachat_io.gigachat_io import GigaChat
 from backend.bd import CollectionSDK
+from backend.model.parse_file import TARGET_FIELDS
 
 dummy_data = {
     'KARAT АВДТ 32 B16 10мА тип A IEK': ['C9D61616', '16338DEK', 'S9D55616'],
@@ -24,10 +25,10 @@ def process_item(query: QueryModel) -> ResponseModel:
     # get db
     db = CollectionSDK()
     # init dict with GigaChat
-    schema = gigachat.get_schema(str(query))
-    print(len(db.get_analogical(schema)))
-    best_neighbours = [elem[CollectionSDK.unique_col] for elem in db.get_analogical(schema)]
-    print(best_neighbours)
+    schema = gigachat.get_schema(str(query), TARGET_FIELDS)
+    schema = {key: (schema[key] if key in schema else None) for key, value in TARGET_FIELDS.items()}
+    response = db.get_analogical(schema)
+    best_neighbours = [elem[CollectionSDK.unique_col] for elem in response]
     return ResponseModel(analogs=best_neighbours)
 
 
