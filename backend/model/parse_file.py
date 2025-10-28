@@ -29,6 +29,26 @@ from typing import Any, Dict, List
 import math
 import pandas as pd
 
+
+strictness_schema = [{'name': 'Кол-во полюсов', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Ном. ток, А', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Откл. способность, кА', 'type': 'str', 'rule': 'greater_or_equal'},
+            {'name': 'Тип кривой', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Чувствительность, мА', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Тип ВДТ', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Селективный ВДТ', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Ном. рабочее напряжение расцепителя, В пер. ток', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Ном. ток AC-7a, А', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Ном. ток AC-7b, А', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Тип контактов', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Цвет/тип индикатора', 'type': 'str', 'rule': 'ignore'},
+            {'name': 'Класс ОПН', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Максимальное рабочее напряжение Uc, В', 'type': 'str', 'rule': 'greater_or_equal'},
+            {'name': 'Максимальный разрядный ток Imax, кА', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Кол-во модулей (кратно 9 мм)', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Артикул (Аналог)', 'type': 'str', 'rule': 'ignore'}]
+
+
 TARGET_FIELDS: Dict[str, str] = {}
 
 _NUM_RE = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
@@ -123,13 +143,13 @@ def parse_excel_to_dicts(xlsx_path: Path) -> List[Dict[str, Any]]:
     results: List[Dict[str, Any]] = []
     headers = list(df.columns)
     first_data_row = df.iloc[0]  # Первая строка с данными (после заголовков)
-        
+
     for col in headers:
         val = first_data_row[col]
-            
-            # Определяем тип по фактическому значению в первой строке
+
+        # Определяем тип по фактическому значению в первой строке
         if pd.isna(val):
-                # Если пусто - используем str
+            # Если пусто - используем str
             TARGET_FIELDS[col] = "str"
         elif isinstance(val, bool):
             TARGET_FIELDS[col] = "bool"
@@ -138,7 +158,7 @@ def parse_excel_to_dicts(xlsx_path: Path) -> List[Dict[str, Any]]:
         elif isinstance(val, float):
             TARGET_FIELDS[col] = "float"
         else:
-                # Анализируем строковое значение
+            # Анализируем строковое значение
             str_val = str(val).strip()
             if str_val.lower() in ["да", "нет", "yes", "no", "true", "false"]:
                 TARGET_FIELDS[col] = "bool"
@@ -153,7 +173,7 @@ def parse_excel_to_dicts(xlsx_path: Path) -> List[Dict[str, Any]]:
     TARGET_FIELDS["Наименование "] = "str"
 
     print(TARGET_FIELDS)
-    
+
     for _, r in df.iterrows():
         row = {col: r[col] for col in df.columns}
         # Жёстко берём Наименование из последнего столбца, чтобы избежать
@@ -179,6 +199,7 @@ def parse_file() -> list[dict[str, Any]]:
     excel_path = (base_dir / ".." / "catalogs" / "Systeme_Electric.xlsx").resolve()
     data = parse_excel_to_dicts(excel_path)
     return data
+
 
 if __name__ == "__main__":
     data = parse_file()

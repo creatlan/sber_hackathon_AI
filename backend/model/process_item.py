@@ -20,16 +20,16 @@ dummy_data = {
 }
 
 
+
 def process_item(query: QueryModel) -> ResponseModel:
     gigachat = GigaChat()
     # get db
     db = CollectionSDK()
     # init dict with GigaChat
-    schema = gigachat.get_schema(str(query), TARGET_FIELDS)
-    schema = {key: (schema[key] if key in schema else None) for key, value in TARGET_FIELDS.items()}
-    response = db.get_analogical(schema)
-    best_neighbours = [elem[CollectionSDK.unique_col] for elem in response]
-
+    schema = gigachat.get_schema(str(query))
+    print(len(db.get_analogical(schema)))
+    best_neighbours = [elem[CollectionSDK.unique_col] for elem in db.get_analogical(schema)]
+    print(best_neighbours)
     return ResponseModel(analogs=best_neighbours)
 
 
