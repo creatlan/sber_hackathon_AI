@@ -184,7 +184,7 @@ export function AdminPanel() {
 
     modalPollRef.current = setInterval(async () => {
       try {
-        const res = await fetch(`http://localhost:7777/xlsx_status/${taskId}`);
+        const res = await fetch(`http://localhost:7777/frontend/xlsx_status/${taskId}`);
         if (!res.ok) {
           const txt = await res.text();
           console.error("status fetch failed", txt);
@@ -193,7 +193,19 @@ export function AdminPanel() {
         const data = await res.json();
         setModalStatus(data.status);
         setModalProgress(data.progress || 0);
-        setModalResult(data.result || null);
+        // normalize result.new_categories to an array of category objects
+        let result = data.result || null;
+        if (result && result.new_categories && !Array.isArray(result.new_categories)) {
+          try {
+            const obj = result.new_categories;
+            // convert mapping { fieldName: type } into single category with fields array
+            const fields = Object.entries(obj).map(([k, v]) => ({ name: k, type: v }));
+            result = { ...result, new_categories: [ { category_id: data.task_id || modalTaskId || 'detected-1', category_name: 'Новая категория', fields } ] };
+          } catch (e) {
+            // leave as-is on error
+          }
+        }
+        setModalResult(result || null);
 
         if (data.status === "completed") {
           // ingest completed; close poll after short delay
@@ -210,12 +222,12 @@ export function AdminPanel() {
           modalPollRef.current = null;
           // initialize selections with sensible defaults
           try {
-            const nc = data.result?.new_categories || [];
+            const nc = (result || data.result)?.new_categories || [];
             const sel = {};
             nc.forEach((cat) => {
               sel[cat.category_id] = {};
               (cat.fields || []).forEach((f) => {
-                if (f.type === "numeric") sel[cat.category_id][f.name] = "equal";
+                if (isNumericType(f.type)) sel[cat.category_id][f.name] = "equal";
                 else sel[cat.category_id][f.name] = "important";
               });
             });
@@ -259,7 +271,7 @@ export function AdminPanel() {
         const fields = (cat.fields || []).map((f) => ({
           name: f.name,
           type: f.type,
-          rule: (modalSelections[cat.category_id] || {})[f.name] || (f.type === "numeric" ? "equal" : "important"),
+          rule: (modalSelections[cat.category_id] || {})[f.name] || (isNumericType(f.type) ? "equal" : "important"),
         }));
         return {
           category_id: cat.category_id,
@@ -319,6 +331,10 @@ export function AdminPanel() {
     "curveType",
     "modules",
   ];
+
+  // treat these types as numeric for rule selection (backend may return 'int' or 'float')
+  const numericTypes = ["numeric", "int", "float", "number"];
+  const isNumericType = (t) => numericTypes.includes(String(t || "").toLowerCase());
 
   return (
     <div className="admin-container">
@@ -405,7 +421,7 @@ export function AdminPanel() {
                                           <td style={{ padding: "0.25rem", borderBottom: "1px solid var(--border)" }}>{f.name}</td>
                                           <td style={{ padding: "0.25rem", borderBottom: "1px solid var(--border)" }}>{f.type}</td>
                                           <td style={{ padding: "0.25rem", borderBottom: "1px solid var(--border)" }}>
-                                            {f.type === "numeric" ? (
+                                            {isNumericType(f.type) ? (
                                               <select value={(modalSelections[cat.category_id] || {})[f.name] || "equal"} onChange={(e) => handleSelectionChange(cat.category_id, f.name, e.target.value)}>
                                                 <option value="greater">Больше</option>
                                                 <option value="greater_or_equal">Больше или равно</option>
@@ -523,7 +539,7 @@ export function AdminPanel() {
                             const nameVal = product.name || product["Наименование"] || "-";
                             return (
                               <Fragment key={idKey}>
-                                <tr>
+                                    <tr>
                                   <td>{articleVal}</td>
                                   <td>{nameVal}</td>
                                   <td>
@@ -531,7 +547,8 @@ export function AdminPanel() {
                                       style={{
                                         display: "flex",
                                         gap: "0.5rem",
-                                        justifyContent: "space-between",
+                                        justifyContent: "flex-end",
+                                        alignItems: "center",
                                       }}
                                     >
                                       <button
@@ -550,6 +567,22 @@ export function AdminPanel() {
                                             <ChevronDown className="tab-icon" />
                                           </>
                                         )}
+                                      </button>
+
+                                      {/* Placeholder delete button — local-only for now */}
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteProduct(idKey)}
+                                        style={{
+                                          background: "transparent",
+                                          color: "var(--destructive)",
+                                          border: "1px solid rgba(212,24,61,0.12)",
+                                          padding: "0.35rem 0.6rem",
+                                          borderRadius: "0.35rem",
+                                          cursor: "pointer",
+                                        }}
+                                      >
+                                        Удалить
                                       </button>
                                     </div>
                                   </td>
