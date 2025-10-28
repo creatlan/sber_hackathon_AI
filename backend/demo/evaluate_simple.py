@@ -43,7 +43,7 @@ def main():
                     "manufacturer": "string",
                     "article": "string"
                 },
-                timeout=10
+                timeout=20
             )
             response.raise_for_status()
 
