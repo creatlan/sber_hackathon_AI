@@ -39,7 +39,7 @@ def main():
             response = requests.post(
                 ENDPOINT,
                 json={
-                    "name": "string",
+                    "name": input_value,
                     "manufacturer": "string",
                     "article": "string"
                 },
@@ -48,7 +48,7 @@ def main():
             response.raise_for_status()
 
             result = response.json()
-
+            print(input_value, result)
             # Ожидаем, что вернётся строка через запятую или список
             if isinstance(result, dict) and 'analogs' in result:
                 analogs = result['analogs']

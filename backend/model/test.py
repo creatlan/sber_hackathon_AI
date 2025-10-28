@@ -4,7 +4,7 @@ from pathlib import Path
 from backend.model.gigachat_io.gigachat_io import GigaChat
 from backend.model.globals import db_imitation, MetaDatedIndex
 from backend.model.productEmbedding.preprocessing import vectorize
-from backend.model.retrival import neighbours
+from backend.model.retrival import get_neighbours
 
 with open(Path(__file__).parent /  "schemas" / "category_schemas.json", encoding="utf-8") as f:
     schemas = json.load(f)
@@ -33,6 +33,6 @@ else:
 filled_schema = gigachat.fill_schema(schema, row)
 filled_schema["category"] = category
 print(category, filled_schema)
-print(neighbours(
+print(get_neighbours(
     filled_schema
 ))
