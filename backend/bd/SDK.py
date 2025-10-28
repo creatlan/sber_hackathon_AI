@@ -8,8 +8,7 @@ from sympy.printing.pytorch import torch
 
 from sklearn.metrics.pairwise import cosine_similarity  # Используем scikit-learn
 
-model = SentenceTransformer('paraphrase-MiniLM-L6-v2')
-
+model = SentenceTransformer('all-MiniLM-L6-v1')
 
 class MongoConnection:
     def __init__(self):
@@ -66,13 +65,13 @@ class CollectionSDK:
     # ADD TO DB
     def create_new(self, doc: dict) -> str:
         result = self.collection.insert_one(doc)
-        CollectionSDK.product_vectors.append(self.preprocess(doc).reshape(1, -1)[0])
+        normalized_vector = self.preprocess(doc) / np.linalg.norm(self.preprocess(doc))
+        CollectionSDK.product_vectors.append(normalized_vector.reshape(1, -1)[0])
         return result.inserted_id
 
     def get_analogical(self, ref: dict[str, str | int | float], limit: int = 6) -> List[Dict[str, Any]]:
         # Получаем векторное представление для референсного товара (выполняется один раз)
-        print(len(self.product_vectors))  # Это должно теперь работать корректно
-        ref_vector = self.preprocess(ref)
+        ref_vector = self.preprocess(ref) / np.linalg.norm(self.preprocess(ref))
 
         # Извлекаем все товары из базы
         all_products = list(self.collection.find({}))
@@ -82,12 +81,11 @@ class CollectionSDK:
         product_vectors = np.array(self.product_vectors)
 
         # Вычисляем косинусное сходство между вектором референсного товара и векторами товаров из базы
-        similarities = cosine_similarity(ref_vector, product_vectors)[0]
+        similarity = cosine_similarity(ref_vector, product_vectors)[0]
 
         # Сортируем товары по сходству и берем топ N (например, 6)
-        top_indices = similarities.argsort()[-limit:][::-1]
+        top_indices = similarity.argsort()[-limit:][::-1]
         return [all_products[i] for i in top_indices]
-
 
     def preprocess(self, ref: dict[str, str | int | float]) -> np.ndarray:
         """Функция для преобразования характеристик товара в векторное представление."""
@@ -102,5 +100,5 @@ class CollectionSDK:
         CollectionSDK.product_vectors = []
         CollectionSDK.rules = None
 
-    # def delete_switch(self, switch_id: str) -> bool:
-    #     pass
+    def delete_switch(self, switch_id: str) -> bool:
+        return self.collection.delete_one({self.unique_col: switch_id}) is not None

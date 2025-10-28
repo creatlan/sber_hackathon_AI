@@ -2,11 +2,16 @@ from fastapi import APIRouter, HTTPException, UploadFile, File
 from backend.app.models import QueryModel
 import uuid
 
+from backend.bd import CollectionSDK
+
 frontend_routes = APIRouter(prefix="/frontend", tags=["frontend"])
 
 # In-memory TASKS store for frontend-facing endpoints (demo/testing)
 TASKS = {}
 
+@frontend_routes.delete("/delete/{article}")
+async def delete_article(article: str):
+    return CollectionSDK().delete_switch(article)
 
 @frontend_routes.post("/predict")
 async def predict(query: QueryModel):

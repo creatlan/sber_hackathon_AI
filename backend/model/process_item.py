@@ -29,6 +29,7 @@ def process_item(query: QueryModel) -> ResponseModel:
     schema = {key: (schema[key] if key in schema else None) for key, value in TARGET_FIELDS.items()}
     response = db.get_analogical(schema)
     best_neighbours = [elem[CollectionSDK.unique_col] for elem in response]
+
     return ResponseModel(analogs=best_neighbours)
 
 
