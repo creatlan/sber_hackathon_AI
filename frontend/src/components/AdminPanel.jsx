@@ -539,7 +539,7 @@ export function AdminPanel() {
                             const nameVal = product.name || product["Наименование"] || "-";
                             return (
                               <Fragment key={idKey}>
-                                <tr>
+                                    <tr>
                                   <td>{articleVal}</td>
                                   <td>{nameVal}</td>
                                   <td>
@@ -547,7 +547,8 @@ export function AdminPanel() {
                                       style={{
                                         display: "flex",
                                         gap: "0.5rem",
-                                        justifyContent: "space-between",
+                                        justifyContent: "flex-end",
+                                        alignItems: "center",
                                       }}
                                     >
                                       <button
@@ -566,6 +567,22 @@ export function AdminPanel() {
                                             <ChevronDown className="tab-icon" />
                                           </>
                                         )}
+                                      </button>
+
+                                      {/* Placeholder delete button — local-only for now */}
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteProduct(idKey)}
+                                        style={{
+                                          background: "transparent",
+                                          color: "var(--destructive)",
+                                          border: "1px solid rgba(212,24,61,0.12)",
+                                          padding: "0.35rem 0.6rem",
+                                          borderRadius: "0.35rem",
+                                          cursor: "pointer",
+                                        }}
+                                      >
+                                        Удалить
                                       </button>
                                     </div>
                                   </td>
