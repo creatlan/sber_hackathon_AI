@@ -1,4 +1,4 @@
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 
 from pymongo import MongoClient
 import os
@@ -16,66 +16,62 @@ class MongoConnection:
 
 
 class CollectionSDK:
-    TARGET_FIELDS: Dict[str, str] = {
-        "Кол-во полюсов": "=",
-        "Ном. ток, А": "=",
-        "Откл. способность, кА": ">=",
-        "Тип кривой": "=",
-        "Чувствительность, мА": "=",
-        "Тип ВДТ": "=",
-        "Селективный ВДТ": "=",
-        "Ном. рабочее напряжение расцепителя, В пер. ток": "=",
-        "Ном. ток AC-7a, А": "=",
-        "Ном. ток AC-7b, А": "=",
-        "Тип контактов": "=",
-        "Цвет/тип индикатора": "",
-        "Класс ОПН": "=",
-        "Максимальное рабочее напряжение Uc, В": ">=",
-        "Максимальный разрядный ток Imax, кА": "=",
-        "Кол-во модулей (кратно 9 мм)": "=",
-        "Артикул (Аналог)": "",
+    name_to_token = {
+        "ignore": "",
+        "greater_or_equal": ">=",
+        "less_or_equal": "<=",
+        "greater": ">",
+        "less": "<",
+        "equal": "=",
     }
+
+    unique_col = "Артикул (аналог)"
+
     rules_mapping = {
-        "=": lambda field: field,
+        "=": lambda field: {"$eq": field},
         ">": lambda field: {"$gt": field},
         "<": lambda field: {"$lt": field},
         ">=": lambda field: {"$gte": field},
-        "<=": lambda field: {"$lt": field},
+        "<=": lambda field: {"$lte": field},
     }
 
-    def __init__(self, strictness_schema=None, connection: Optional[MongoConnection] = None):
-        self.strictness_schema = strictness_schema or CollectionSDK.TARGET_FIELDS
+    def __init__(self, strictness_schema: list[dict[str, str]], connection: Optional[MongoConnection] = None):
+        self.unique_col = CollectionSDK.unique_col
         self.connection = connection or MongoConnection()
         self.collection = self.connection.get_collection("switches")
+        self.strictness_schema = {
+            rule["name"]: CollectionSDK.name_to_token[rule["rule"]]
+            for rule in strictness_schema
+            if "name" in rule
+               and "rule" in rule
+               and CollectionSDK.name_to_token[rule["rule"]]!=""
+        }
         self.rules = {
-            key: CollectionSDK.rules_mapping.get(val)
+            key: CollectionSDK.rules_mapping[val]
             for key, val in self.strictness_schema.items()
             if val in CollectionSDK.rules_mapping
         }
-        # self.omitting_keys = (
-        #     "_id",
-        #     "Артикул (Аналог)",
-        #     "Цвет/тип индикатора",
-        # )
-        # self.non_strict_keys = (
-        #     "Откл. способность, кА",
-        #     "Максимальное рабочее напряжение Uc, В"
-        # )
 
     # ADD TO DB
     def create_new(self, doc: dict) -> str:
         result = self.collection.insert_one(doc)
         return str(result.inserted_id)
 
-    def get_analogical(self, ref: dict[str: str | int | float]) -> Optional[Dict[str, Any]]:
+    def get_analogical(self, ref: dict[str, str | int | float]) -> List[Dict[str, Any]]:
         pattern = {
-            key: self.rules[key](ref[key])
-            for key in ref
-            if key in self.rules
+            feature_name: self.rules[feature_name](val)
+            for feature_name, val in ref.items()
+            if feature_name in self.rules
         }
         return self.collection.find_all(
             pattern
         )
+
+    def get_by_unique_col(self, val):
+        return self.collection.find_one({self.unique_col: {"$eq": val}})
+
+    def drop(self):
+        self.collection.drop()
 
     # def delete_switch(self, switch_id: str) -> bool:
     #     pass
