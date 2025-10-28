@@ -45,7 +45,7 @@ export function FileUpload({ onUploadComplete }) {
       formData.append("file", file);
 
       // POST file to local backend upload endpoint
-      const response = await fetch(`http://localhost:7777/upload_xlsx/`, {
+      const response = await fetch(`http://localhost:7777/frontend/upload_xlsx/`, {
         method: "POST",
         body: formData,
       });
@@ -147,7 +147,11 @@ export function FileUpload({ onUploadComplete }) {
                   Перетащите файл сюда или нажмите для выбора
                 </p>
                 <p className="upload-hint">Поддерживается формат: XLSX</p>
-                <button type="button" className="upload-button">
+                <button
+                  type="button"
+                  className="upload-button"
+                  onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                >
                   <Upload className="upload-button-icon" />
                   Выбрать файл
                 </button>
