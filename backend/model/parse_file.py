@@ -29,6 +29,26 @@ from typing import Any, Dict, List
 import math
 import pandas as pd
 
+
+strictness_schema = [{'name': 'Кол-во полюсов', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Ном. ток, А', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Откл. способность, кА', 'type': 'str', 'rule': 'greater_or_equal'},
+            {'name': 'Тип кривой', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Чувствительность, мА', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Тип ВДТ', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Селективный ВДТ', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Ном. рабочее напряжение расцепителя, В пер. ток', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Ном. ток AC-7a, А', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Ном. ток AC-7b, А', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Тип контактов', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Цвет/тип индикатора', 'type': 'str', 'rule': 'ignore'},
+            {'name': 'Класс ОПН', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Максимальное рабочее напряжение Uc, В', 'type': 'str', 'rule': 'greater_or_equal'},
+            {'name': 'Максимальный разрядный ток Imax, кА', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Кол-во модулей (кратно 9 мм)', 'type': 'str', 'rule': 'equal'},
+            {'name': 'Артикул (Аналог)', 'type': 'str', 'rule': 'ignore'}]
+
+
 TARGET_FIELDS: Dict[str, str] = {
     "Кол-во полюсов": "str",
     "Ном. ток, А": "int",
@@ -56,6 +76,7 @@ _CLASS_AFTER_WORD_RE = re.compile(r"класс\s*[(:]?\s*([A-Za-zА-Яа-я0-9+-
 _CLASS_PAREN_END_RE = re.compile(r"\(([A-Za-zА-Яа-я0-9+-]+)\)\s*$")
 _CLASS_LAST_UPPER_RE = re.compile(r"\b([A-D])\b\s*$")
 
+
 def is_empty_like(v: Any) -> bool:
     if v is None:
         return True
@@ -63,6 +84,7 @@ def is_empty_like(v: Any) -> bool:
         return True
     s = str(v).strip().lower()
     return s in {"", "-", "—", "нет", "n/a", "na", "none"}
+
 
 def extract_number(v: Any) -> float | None:
     if v is None:
@@ -73,6 +95,7 @@ def extract_number(v: Any) -> float | None:
     if not m:
         return None
     return float(m.group(0).replace(",", "."))
+
 
 def extract_voltage_from_text(s: Any) -> int | None:
     """Ищет напряжение в тексте по шаблонам вида 230В / 400V / 690 В.
@@ -114,6 +137,7 @@ def cast_value(v: Any, typ: str) -> Any | None:
     # str по умолчанию
     return "" if is_empty_like(v) else str(v).strip()
 
+
 def build_row_dict(row: Dict[str, Any]) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     for field, ftype in TARGET_FIELDS.items():
@@ -131,6 +155,7 @@ def build_row_dict(row: Dict[str, Any]) -> Dict[str, Any]:
     out["Вольтаж, В"] = volt if volt is not None else ""
     return out
 
+
 def parse_excel_to_dicts(xlsx_path: Path) -> List[Dict[str, Any]]:
     df = pd.read_excel(str(xlsx_path))
     results: List[Dict[str, Any]] = []
@@ -147,19 +172,15 @@ def parse_excel_to_dicts(xlsx_path: Path) -> List[Dict[str, Any]]:
 
     return results
 
+
 def save_dicts_to_json(dicts: List[Dict[str, Any]], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(dicts, f, ensure_ascii=False, indent=2)
 
-if __name__ == "__main__":
+
+def parse_file() -> list[dict[str, Any]]:
     base_dir = Path(__file__).parent
     excel_path = (base_dir / ".." / "catalogs" / "Systeme_Electric.xlsx").resolve()
     data = parse_excel_to_dicts(excel_path)
-    print(f"Parsed rows: {len(data)}")
-    for i in range(min(5, len(data))):
-        print(data[i])
-    # Сохраняем весь список словарей в отдельный JSON-файл
-    out_json = (base_dir / "parsed_Systeme_Electric.json").resolve()
-    save_dicts_to_json(data, out_json)
-    print(f"Saved to: {out_json}")
+    return data

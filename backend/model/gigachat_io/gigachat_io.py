@@ -37,12 +37,10 @@ class GigaChat:
     def get_schema(self, row: str) -> dict:
         prompt = f"""
         Напиши Python-словарь для следующего типа товаров в следующем формате:
-        'характеристика': значение (если строка - str, если число - int/float)
+        'характеристика': значение
         Если есть сокращения - расшифруй, не делай вложенные структуры
 
-        Обязательно только одно поле "Артикул" (2 столбца артикул не нужно, все остальные столбцы с артикулом удали)
         Обязательно поле Наименование
-        Не включай поля, которые не значимы для данного типа изделия или в которых находится только прочерк
 
         Пример:{ {
             'Цена, руб': 'int',
@@ -55,6 +53,15 @@ class GigaChat:
         В ответе дай только этот словарь корректный для Python, без дополнительного текста.
         """
         return eval(self.send_message(prompt, max_tokens=1000)[9:-3])
+
+    def get_unique_col(self, rows: List[str]) -> str:
+        prompt = f"""
+        Из предложенных столбцов найди тот, который соответствует артикулу или айди
+        В ответе укажи ТОЛЬКО название столбца, пояснения к ответу не нужны
+        
+        Данные: {rows} 
+        """
+        return self.send_message(prompt, max_tokens=10)
 
     def get_category(self, categories: list, item: str):
         prompt = f"""
@@ -89,7 +96,7 @@ class GigaChat:
         """
         return eval(self.send_message(prompt, max_tokens=1000)[9:-3])
 
-    def choose_most_relevant(self, query : dict, neighbors: List[dict]) -> list:
+    def choose_most_relevant(self, query: dict, neighbors: List[dict]) -> list:
         prompt = f"""
         Ты эксперт по подбору электротехнических изделий. 
         
@@ -97,7 +104,7 @@ class GigaChat:
         
         Дан список словарей потенциальных аналогов: {neighbors} (neighbors).
 
-        Твоя задача: найти от 1 до 6 наиболее подходящих изделий, соблюдая СТРОГИЕ КРИТЕРИИ отбора, если они есть в query И/ИЛИ neighbors.
+        Твоя задача: найти от 1 до 6 наиболее подходящих изделий.
 
         ПРАВИЛА ОТБОРА (по приоритету):
 

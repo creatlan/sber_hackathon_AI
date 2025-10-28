@@ -2,8 +2,7 @@ from datetime import datetime
 
 from backend.app.models import QueryModel, ResponseModel
 from backend.model.gigachat_io.gigachat_io import GigaChat
-from backend.model.retrival import get_neighbours
-from backend.model.schemas import CategorySchemaIO
+from backend.bd import CollectionSDK
 
 dummy_data = {
     'KARAT АВДТ 32 B16 10мА тип A IEK': ['C9D61616', '16338DEK', 'S9D55616'],
@@ -20,28 +19,16 @@ dummy_data = {
 }
 
 
-
-
 def process_item(query: QueryModel) -> ResponseModel:
     gigachat = GigaChat()
-    category_schema = CategorySchemaIO()
-    # get all categories
-    categories = category_schema.get_data().keys()
-    # choose category
-    is_new, category = gigachat.get_category(list(categories), str(query))
-    if is_new:
-        return ResponseModel(analogs=[])
-    else:
-        schema = category_schema.get_data()[category]
-
-    filled_schema = gigachat.fill_schema(schema, str(query))
-    filled_schema["category"] = category
-
-    neighbours = get_neighbours(filled_schema, k=15)
-
-    best_neighbours : list = gigachat.choose_most_relevant(filled_schema, neighbours)
+    # get db
+    db = CollectionSDK()
+    # init dict with GigaChat
+    schema = gigachat.get_schema(str(query))
+    print(len(db.get_analogical(schema)))
+    best_neighbours = [elem[CollectionSDK.unique_col] for elem in db.get_analogical(schema)]
+    print(best_neighbours)
     return ResponseModel(analogs=best_neighbours)
-
 
 
 """
@@ -50,6 +37,3 @@ def process_item(query: QueryModel) -> ResponseModel:
 Характеристика ПЦД - скорость подключения
 Стойкость может быть больше
 """
-
-def hardcoded(query, neighbours):
-    pass

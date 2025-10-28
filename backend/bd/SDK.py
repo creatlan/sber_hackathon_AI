@@ -34,21 +34,24 @@ class CollectionSDK:
         ">=": lambda field: {"$gte": field},
         "<=": lambda field: {"$lte": field},
     }
+    rules = None
 
-    def __init__(self, strictness_schema: list[dict[str, str]], connection: Optional[MongoConnection] = None):
+    def __init__(self, strictness_schema: list[dict[str, str]] = None, connection: Optional[MongoConnection] = None):
         self.unique_col = CollectionSDK.unique_col
         self.connection = connection or MongoConnection()
         self.collection = self.connection.get_collection("switches")
-        self.strictness_schema = {
+        if not strictness_schema and self.rules:
+            return
+        strictness_schema = {
             rule["name"]: CollectionSDK.name_to_token[rule["rule"]]
             for rule in strictness_schema
             if "name" in rule
                and "rule" in rule
                and CollectionSDK.name_to_token[rule["rule"]]!=""
         }
-        self.rules = {
+        CollectionSDK.rules = {
             key: CollectionSDK.rules_mapping[val]
-            for key, val in self.strictness_schema.items()
+            for key, val in strictness_schema.items()
             if val in CollectionSDK.rules_mapping
         }
 
@@ -63,15 +66,16 @@ class CollectionSDK:
             for feature_name, val in ref.items()
             if feature_name in self.rules
         }
-        return self.collection.find_all(
+        return list(self.collection.find(
             pattern
-        )
+        ))
 
     def get_by_unique_col(self, val):
         return self.collection.find_one({self.unique_col: {"$eq": val}})
 
     def drop(self):
         self.collection.drop()
+        CollectionSDK.rules = None
 
     # def delete_switch(self, switch_id: str) -> bool:
     #     pass

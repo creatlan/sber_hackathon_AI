@@ -1,1 +1,0 @@
-from .category_schema_io import CategorySchemaIO

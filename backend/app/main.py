@@ -8,7 +8,6 @@ from backend.app.models import ResponseModel, QueryModel
 from backend.app.routers import frontend_routes, backend_routes
 from backend.model.init_db import InitDB
 from backend.app.routers import frontend_routes
-from backend.app.routes import router as upload_router
 
 app = FastAPI()
 
@@ -25,7 +24,9 @@ app.add_middleware(
 app.include_router(frontend_routes)
 app.include_router(backend_routes)
 
-app.include_router(upload_router)
 
 if __name__ == "__main__":
+    print("Initializing database...")
+    InitDB().init_db()
+    print("Starting server...")
     uvicorn.run(app, host="0.0.0.0", port=7777)
